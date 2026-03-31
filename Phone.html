@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kelivo OS v17</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+        
+        html { width: 100%; height: 100%; background: #e9ecef; overflow: hidden; }
+        
+        /* 终极自适应：使用 dvh 确保在任何手机浏览器中高度完美，绝对不上滑 */
+        body { 
+            width: 100vw; 
+            height: 100dvh; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            overflow: hidden; 
+            font-family: "Comic Sans MS", "YouYuan", "幼圆", "Microsoft YaHei", sans-serif; 
+            background: url('https://z.wiki/u/lZpFXM0Uj') center/cover; 
+            overscroll-behavior: none; 
+            border-radius: 35px; 
+            transform: translateZ(0); 
+        }
+        
+        /* 马卡龙清新绿圆角手机壳 */
+        body::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            border: 8px solid #A8E6CF; border-radius: 35px; pointer-events: none; z-index: 999999; 
+        }
+        
+        .status-bar { position: absolute; top: 0; left: 0; width: 100%; height: 35px; background: transparent; z-index: 900; display: flex; justify-content: space-between; align-items: center; padding: 0 25px; font-size: 14px; font-weight: bold; color: #333; text-shadow: 0 1px 2px rgba(255,255,255,0.5); font-family: -apple-system, sans-serif; }
+        .home-bar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 140px; height: 6px; background: rgba(0,0,0,0.3); border-radius: 10px; z-index: 9999; cursor: pointer; pointer-events: auto !important; }
+        .app-back-btn { font-size: 20px; padding: 10px; color: #333; font-weight: bold; position: absolute; left: 5px; top: 5px; z-index: 99; cursor: pointer; }
+        
+        /* ===== 终极自适应桌面布局 (使用百分比和dvh，绝对不重叠) ===== */
+        
+        /* 顶部音乐组件：占屏幕高度的 18% */
+        .music-widget { position: absolute; top: 6dvh; left: 5%; width: 90%; height: 18dvh; background: url('https://z.wiki/u/RHtRLftOA') center/cover; border-radius: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.15); display: flex; align-items: center; padding: 0 5%; z-index: 10; }
+        .vinyl-record { height: 80%; aspect-ratio: 1; background: url('https://z.wiki/u/KsyEWVosG') center/contain; border-radius: 50%; transition: transform 0.3s; }
+        .vinyl-record.playing { animation: spin 4s linear infinite; } @keyframes spin { 100% { transform: rotate(360deg); } }
+        .lyrics-box { flex: 1; height: 60%; margin-left: 15px; overflow: hidden; position: relative; color: #fff; font-size: 12px; mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent); -webkit-mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent); opacity: 0; transition: opacity 0.5s; font-family: -apple-system, sans-serif; }
+        .lyrics-box.show { opacity: 1; } .lyrics-content { position: absolute; width: 100%; top: 100%; animation: scrollLyrics 10s linear infinite; } @keyframes scrollLyrics { 0% { top: 100%; } 100% { top: -150%; } }
+        
+        /* 中间桌面容器：占屏幕高度的 58% */
+        .desktop-container { position: absolute; top: 26dvh; left: 5%; width: 90%; height: 58dvh; pointer-events: none; }
+        
+        /* 左上角白色图标盒子：宽46%，高46% */
+        .icon-area { 
+            position: absolute; left: 0; top: 0; 
+            width: 46%; height: 46%;
+            background: rgba(255,255,255,0.72);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            border-radius: 22px; pointer-events: auto; 
+        }
+        
+        /* 盒子内的图标：自适应大小，坐标用百分比焊死 */
+        .app-icon { position: absolute; width: 36%; aspect-ratio: 1; height: auto; border-radius: 14px; background-size: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 20; touch-action: none; transition: left 0.3s, top 0.3s, transform 0.1s; }
+        .app-icon.shaking { animation: shake 0.25s infinite ease-in-out; box-shadow: 0 0 0 2px rgba(255,255,255,0.5); z-index: 100; }
+        .app-icon.dragging { transition: none !important; transform: scale(1.15); z-index: 999; opacity: 0.9; }
+        @keyframes shake { 0%{transform:rotate(0deg);} 25%{transform:rotate(2deg);} 75%{transform:rotate(-2deg);} 100%{transform:rotate(0deg);} }
+        
+        .app-label { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #3e2723; font-weight: bold; text-shadow: 0 1px 2px rgba(255,255,255,0.8); white-space: nowrap; pointer-events: none; }
+
+        /* 右上角方形组件：宽46%，高46% */
+        .square-widget { position: absolute; right: 0; top: 0; width: 46%; height: 46%; background: url('https://z.wiki/u/6X0SjCRab') center/cover; border-radius: 22px; pointer-events: auto; }
+        
+        /* 左下角日记组件：宽46%，高46%，固定在底部，绝对不会和上面的盒子重叠 */
+        .photo-widget { position: absolute; left: 0; bottom: 0; width: 46%; height: 46%; background: url('https://z.wiki/u/mphXQlAkX') center/cover; border-radius: 22px; box-shadow: 0 8px 25px rgba(0,0,0,0.15); pointer-events: auto; z-index: 10; transition: transform 0.1s; }
+        .photo-widget:active { transform: scale(0.95); }
+
+        /* 底部Dock：占屏幕高度的 10%，固定在底部 */
+        .dock { position: absolute; bottom: 2dvh; left: 5%; width: 90%; height: 10dvh; background: rgba(255,255,255,0.45); backdrop-filter: blur(20px); border-radius: 32px; display: flex; justify-content: space-evenly; align-items: center; border: 1px solid rgba(255,255,255,0.3); z-index: 20; pointer-events: auto; }
+        .dock-icon { height: 55%; aspect-ratio: 1; background-size: cover; border-radius: 12px; position: relative; transform: translateY(-5px); }
+
+        /* 拍立得 */
+        #polaroid-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); z-index: 2000; display: none; flex-direction: column; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s; }
+        #polaroid-overlay.active { opacity: 1; }
+        .polaroid-img { width: 85%; height: auto; transform: translateY(120%) rotate(-5deg); opacity: 0; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.2)); cursor: pointer; }
+        @keyframes photoSlide { 0% { transform: translateY(120%) rotate(-5deg) scale(0.8); opacity: 0; } 100% { transform: translateY(-60px) rotate(0deg) scale(1); opacity: 1; } }
+        .polaroid-img.animate { animation: photoSlide 1.5s cubic-bezier(0.19, 1, 0.22, 1) forwards; }
+        #polaroid-text { color: rgba(255,255,255,0.95); font-size: 18px; margin-top: -30px; font-weight: 500; letter-spacing: 1px; text-align: center; width: 80%; text-shadow: 0 2px 4px rgba(0,0,0,0.5); opacity: 0; transform: translateY(20px); transition: all 0.8s ease 0.5s; font-family: 'ZCOOL KuaiLe', cursive; }
+        #polaroid-text.show { opacity: 1; transform: translateY(0); }
+
+        /* APP窗口通用 */
+        .app-window { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; z-index: 950; display: none; flex-direction: column; pointer-events: auto; animation: openApp 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); font-family: -apple-system, sans-serif; }
+        @keyframes openApp { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* 日记 */
+        #diary-app { background-color: #fdfbf7 !important; z-index: 2050; position: relative; }
+        #diary-bg-texture { position: absolute; inset: 0; background: url('https://www.transparenttextures.com/patterns/paper.png') repeat; background-size: 300px; opacity: 0.15; mix-blend-mode: multiply; pointer-events: none; z-index: 0; }
+        .diary-header { height: 60px; display: flex; align-items: center; padding: 0 20px; font-size: 20px; font-weight: bold; color: #798d7b; border-bottom: 1px solid rgba(0,0,0,0.05); position: sticky; top: 0; background: rgba(253,251,247,0.95); z-index: 10; font-family: 'ZCOOL KuaiLe', cursive; }
+        .diary-back { font-size: 24px; margin-right: 15px; cursor: pointer; color: #a3bfa5; }
+        .diary-container { padding: 25px 20px; overflow-y: auto; padding-bottom: 80px; height: calc(100% - 60px); position: relative; z-index: 1; }
+        .sticky-note { background: #fffbf0; padding: 20px; margin-bottom: 30px; position: relative; width: 90%; margin-left: auto; margin-right: auto; border: 1px solid rgba(139, 69, 19, 0.2); border-radius: 2px; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); }
+        .note-text { font-family: 'ZCOOL KuaiLe', cursive; font-size: 22px; color: #798d7b; line-height: 1.5; text-shadow: 1px 1px 2px rgba(195, 237, 200, 0.4); }
+        .tape-deco { position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-1deg); width: 100px; height: 28px; background: rgba(195, 237, 200, 0.7); background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.3) 0, rgba(255,255,255,0.3) 2px, transparent 2px, transparent 8px); box-shadow: 0 1px 2px rgba(0,0,0,0.1); z-index: 5; opacity: 0.9; }
+        .diary-card { background: #fff; padding: 30px 20px; margin-bottom: 35px; position: relative; transform: rotate(-0.5deg); border-radius: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); background: linear-gradient(to left bottom, transparent 50%, rgba(0,0,0,.05) 0) no-repeat 100% 100% / 30px 30px, linear-gradient(-135deg, transparent 20px, #fff 0); }
+        .cat-whisker-deco { position: absolute; bottom: 15px; right: 40px; width: 40px; height: 30px; opacity: 0.8; }
+        .cat-dot { width: 6px; height: 6px; background: #c3edc8; border-radius: 50%; position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+        .cat-line { height: 1px; background: #fff; position: absolute; right: 6px; border-radius: 1px; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
+        .d-header { margin-bottom: 15px; border-bottom: 2px dashed #c3edc8; padding-bottom: 10px; }
+        .d-date { font-size: 18px; color: #a3bfa5; font-weight: bold; font-family: 'ZCOOL KuaiLe', cursive; }
+        .d-body { font-size: 17px; line-height: 1.9; color: #555; font-family: 'ZCOOL KuaiLe', cursive; letter-spacing: 0.5px; }
+
+        /* 通话界面 */
+        #incall-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.85); backdrop-filter: blur(20px); z-index: 9999; display: none; flex-direction: column; align-items: center; padding-top: 100px; overflow: hidden; }
+        .incall-avatar { width: 120px; height: 120px; border-radius: 50%; background-size: cover; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 20px; z-index: 2; }
+        .incall-name { font-size: 24px; font-weight: bold; color: #333; margin-bottom: 5px; z-index: 2; }
+        .incall-number { font-size: 14px; color: #999; margin-bottom: 20px; z-index: 2; }
+        .incall-timer { font-size: 16px; color: #333; margin-bottom: 60px; z-index: 2; }
+        .incall-caption { width: 85%; text-align: center; font-size: 18px; color: #333; font-weight: 500; min-height: 50px; margin-bottom: 50px; opacity: 0; transition: opacity 0.3s; background: #CAE6F0; padding: 15px 20px; border-radius: 16px; z-index: 2; }
+        .incall-caption.show { opacity: 1; }
+        .incall-btn-area { position: absolute; bottom: 80px; width: 100%; display: flex; justify-content: center; z-index: 2; }
+        .btn-end-call { width: 70px; height: 70px; background: #F44336; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 30px; box-shadow: 0 5px 15px rgba(244,67,54,0.4); cursor: pointer; }
+        .snowflake { position: absolute; top: -20px; color: #AEE1F9; font-size: 20px; pointer-events: none; animation: fall linear forwards; z-index: 1; }
+        @keyframes fall { to { transform: translateY(105vh); } }
+
+        /* 微信 */
+        #wechat { background: #fff; }
+        .wx-top-bar { height: 50px; background: #ededed; border-bottom: 1px solid #dcdcdc; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; position: absolute; top: 0; width: 100%; z-index: 10; font-weight: bold; }
+        .wx-nav { height: 85px; background: #f7f7f7; border-top: 1px solid #dcdcdc; display: flex; justify-content: space-around; align-items: flex-start; padding-top: 12px; font-size: 12px; position: absolute; bottom: 0; width: 100%; z-index: 10; }
+        .wx-tab { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #999; cursor: pointer; }
+        .wx-tab.active { color: #07C160; }
+        .wx-tab-icon { font-size: 26px; }
+        .wx-page { position: absolute; top: 50px; bottom: 85px; width: 100%; overflow-y: auto; display: none; background: #fff; }
+        .wx-page.active { display: block; }
+        .wx-list-item { display: flex; align-items: center; padding: 12px 15px; border-bottom: 1px solid #f0f0f0; width: 100%; cursor: pointer; }
+        .wx-list-item:active { background: #f5f5f5; }
+        .wx-avatar { width: 48px; height: 48px; border-radius: 6px; background-size: cover; margin-right: 12px; flex-shrink: 0; }
+        .wx-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .wx-row-top { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 4px; }
+        .wx-name { font-size: 16px; color: #000; font-weight: 500; }
+        .wx-time { font-size: 12px; color: #b2b2b2; }
+        .wx-last-msg { font-size: 13px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wx-group { margin-top: 10px; border-top: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0; }
+        .discover-item { display: flex; align-items: center; padding: 12px 15px; background: #fff; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+        .discover-item:active { background: #f5f5f5; }
+        .discover-text { flex: 1; font-size: 16px; color: #000; }
+        .discover-arrow { color: #ccc; font-size: 18px; }
+        .me-header { display: flex; padding: 40px 20px 30px 20px; background: #fff; align-items: center; }
+        .me-avatar { width: 64px; height: 64px; border-radius: 8px; background-size: cover; margin-right: 15px; cursor: pointer; }
+        .me-info { flex: 1; }
+        .me-name { font-size: 20px; font-weight: bold; color: #333; margin-bottom: 5px; cursor: pointer; }
+        .me-id { font-size: 14px; color: #999; cursor: pointer; }
+        .me-status { display: inline-block; border: 1px solid #ddd; border-radius: 12px; padding: 2px 8px; font-size: 12px; color: #666; margin-top: 5px; }
+        .wx-cell { display: flex; align-items: center; padding: 15px 20px; border-bottom: 1px solid #f5f5f5; background: #fff; cursor: pointer; }
+        .wx-cell:active { background: #f0f0f0; }
+        .wx-cell-icon { width: 24px; height: 24px; margin-right: 15px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .wx-cell-text { flex: 1; font-size: 16px; color: #333; }
+        .wx-cell-arrow { color: #ccc; font-size: 16px; }
+
+        /* 朋友圈 */
+        #wx-moments-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; z-index: 20; display: none; overflow-y: auto; flex-direction: column; }
+        .moments-header { position: relative; width: 100%; height: 320px; margin-bottom: 40px; }
+        .moments-bg { width: 100%; height: 100%; object-fit: cover; }
+        .moments-user-row { position: absolute; bottom: -20px; right: 20px; display: flex; align-items: flex-start; gap: 20px; }
+        .moments-nickname { color: #fff; font-weight: bold; font-size: 18px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); margin-top: 15px; }
+        .moments-avatar { width: 70px; height: 70px; border-radius: 8px; border: 2px solid #fff; background-size: cover; }
+        .m-input-bar { position: absolute; bottom: 0; width: 100%; background: #f7f7f7; padding: 10px; display: none; align-items: center; border-top: 1px solid #ddd; z-index: 999; padding-bottom: 35px; }
+        .m-input-bar.show { display: flex; }
+
+        /* 聊天界面 */
+        #wx-chat-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #f2f2f2; z-index: 20; display: none; flex-direction: column; }
+        .chat-area { flex: 1; overflow-y: auto; padding: 60px 15px 100px 15px; background: url('https://z.wiki/u/CVcXpJmuP') center/cover; transition: padding-bottom 0.3s; }
+        .chat-area.panel-open { padding-bottom: 300px; }
+        .msg-row { display: flex; margin-bottom: 15px; }
+        .msg-row.self { flex-direction: row-reverse; }
+        .chat-avatar { width: 40px; height: 40px; border-radius: 6px; margin: 0 10px; background-size: cover; }
+        .bubble { max-width: 70%; padding: 10px 14px; border-radius: 8px; font-size: 15px; word-break: break-all; }
+        .msg-row.other .bubble { background: linear-gradient(135deg, #FDF0EC, #AEE1F9); }
+        .msg-row.self .bubble { background: linear-gradient(135deg, #DBEAF8, #FCDCDA); }
+        .chat-system-msg { text-align: center; margin: 15px 0; font-size: 12px; color: #b2b2b2; }
+        .chat-bottom-wrap { position: absolute; bottom: 0; width: 100%; background: #f7f7f7; border-top: 1px solid #dcdcdc; z-index: 10; transition: transform 0.3s; }
+        .chat-input-bar { min-height: 50px; display: flex; align-items: center; padding: 8px 10px; padding-bottom: 35px; }
+        .chat-bottom-wrap.panel-open .chat-input-bar { padding-bottom: 8px; }
+        .wx-icon-btn { font-size: 26px; color: #333; margin: 0 5px; cursor: pointer; }
+        .chat-input { flex: 1; height: 36px; border: none; background: #fff; border-radius: 4px; padding: 0 10px; margin: 0 8px; font-size: 15px; outline: none; }
+        .wx-send-btn { background:#07C160; color:#fff; border:none; padding:6px 12px; border-radius:4px; margin-left: 5px; font-weight: bold; cursor: pointer; }
+        .wx-panel-area { height: 0; overflow: hidden; transition: height 0.3s; background: #f1f1f1; }
+        .chat-bottom-wrap.panel-open .wx-panel-area { height: 220px; padding-bottom: 20px; }
+        .wx-ext-panel, .wx-emoji-panel { display: none; padding: 20px 15px; flex-wrap: wrap; gap: 15px 20px; }
+        .wx-ext-panel.show, .wx-emoji-panel.show { display: flex; }
+        .ext-item { display: flex; flex-direction: column; align-items: center; width: calc(25% - 15px); gap: 8px; cursor: pointer; }
+        .ext-icon { width: 55px; height: 55px; background: #fff; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #555; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .ext-item div:last-child { font-size: 12px; color: #666; }
+
+        /* 红包封面 */
+        #wx-redpacket-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #f1f1f1; z-index: 30; display: none; flex-direction: column; }
+        #wx-settings-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #f7f7f7; z-index: 20; display: none; flex-direction: column; }
+
+        /* 账单 */
+        #bill { background: #F5F7FA; overflow-y: auto; padding-top: 50px; }
+        .bill-card { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 15px; }
+
+        /* 玻璃面板通用 */
+        #api-app { background: transparent; }
+        .glass-panel { margin: 80px 20px; padding: 25px; background: rgba(255,255,255,0.25); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .glass-panel h2 { color: #fff; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        .glass-panel input, .glass-panel select { padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.5); background: rgba(255,255,255,0.6); outline: none; font-size: 14px; color: #333; }
+        .glass-panel button { padding: 12px; border-radius: 10px; border: none; background: rgba(255,255,255,0.8); color: #333; font-weight: bold; cursor: pointer; font-size: 15px; }
+        .api-hint { font-size: 12px; color: #fff; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,0.5); line-height: 1.4; }
+
+        /* 世界书/记忆/角色设定 */
+        #worldbook-app, #memory-app, #char-setup-app, #itinerary-app { background: transparent; }
+        .wb-glass-panel { margin: 50px 15px 20px 15px; padding: 20px; height: calc(100% - 70px); overflow-y: auto; background: rgba(255,255,255,0.4); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.6); border-radius: 25px; }
+        .wb-header { text-align: center; font-size: 14px; color: #333; letter-spacing: 1px; font-weight: bold; }
+        .wb-add-btn { width: 100%; padding: 12px; border-radius: 12px; border: 1px dashed rgba(0,0,0,0.2); background: rgba(255,255,255,0.5); color: #333; font-weight: bold; cursor: pointer; margin-bottom: 15px; }
+        .wb-card { background: rgba(255,255,255,0.6); border-radius: 15px; padding: 15px; margin-bottom: 15px; position: relative; }
+        .wb-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .wb-input { width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.1); background: rgba(255,255,255,0.8); margin-bottom: 10px; font-size: 14px; outline: none; }
+        .wb-textarea { width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.1); background: rgba(255,255,255,0.8); margin-bottom: 10px; font-size: 14px; resize: none; height: 80px; outline: none; }
+        .wb-del-btn { display: none; position: absolute; top: -8px; right: -8px; background: #FF5252; color: #fff; width: 24px; height: 24px; border-radius: 50%; text-align: center; line-height: 24px; font-weight: bold; cursor: pointer; z-index: 10; }
+        .editing .wb-del-btn { display: block; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #A8E6CF; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        .char-setup-group { margin-bottom: 15px; }
+        .char-setup-label { font-size: 12px; color: #555; margin-bottom: 5px; font-weight: bold; }
+        .char-avatar-preview { width: 80px; height: 80px; border-radius: 12px; background: rgba(255,255,255,0.5); margin: 0 auto 15px auto; border: 2px dashed rgba(0,0,0,0.2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 24px; color: rgba(0,0,0,0.3); }
+
+        /* ===== 音乐软件 (歌词滚动播放器) CSS 一字不差 ===== */
+        #music-app { background: transparent; display: none; align-items: center; justify-content: center; }
+        :root{
+          --gray:#b5b5b5;
+          --panel-h:280px;
+          --panel-radius:16px;
+          --inset:12px;
+          --inner-radius:8px;
+          --ctrl-w:260px;
+          --ctrl-h:45px;
+          --ctrl-r:25px;
+          --line-h:30px;
+        }
+        .player-container{
+          width:100%;
+          max-width:420px;
+          padding:20px;
+          box-sizing:border-box;
+          display:flex;
+          flex-direction:column;
+          align-items:center;
+        }
+        .info-panel{
+          width:100%;
+          height:var(--panel-h);
+          background:var(--gray);
+          border-radius:var(--panel-radius);
+          position:relative;
+          box-shadow:0 10px 20px rgba(0,0,0,.1);
+          user-select:none;
+        }
+        .bg-layer{
+          position:absolute;
+          top:var(--inset);
+          left:var(--inset);
+          right:var(--inset);
+          bottom:var(--inset);
+          border-radius:var(--inner-radius);
+          background-size:cover;
+          background-position:center;
+          background-repeat:no-repeat;
+          overflow:hidden;
+        }
+        .bg-layer::after{
+          content:"";
+          position:absolute; inset:0;
+          background:rgba(255,255,255,.30);
+        }
+        .content-layer{
+          position:absolute;
+          top:var(--inset);
+          left:var(--inset);
+          right:var(--inset);
+          bottom:var(--inset);
+          z-index:2;
+          display:flex;
+          flex-direction:column;
+          padding:20px;
+          box-sizing:border-box;
+        }
+        .song-title{
+          font-size:22px;
+          font-weight:900;
+          text-align:center;
+          margin:0 0 15px 0;
+          letter-spacing:1px;
+          color:#000;
+          text-shadow:0 0 5px rgba(255,255,255,.8);
+          white-space:nowrap;
+          overflow:hidden;
+          text-overflow:ellipsis;
+        }
+        .lyrics-wrapper{
+          flex:1;
+          position:relative;
+          overflow:hidden;
+          mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+          -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+        }
+        .lyrics-list{
+          list-style:none;
+          padding:0;
+          margin:0;
+          position:absolute;
+          width:100%;
+          top:50%;
+          transition:transform .4s ease-out;
+        }
+        .lyrics-list li{
+          text-align:center;
+          font-size:15px;
+          font-weight:700;
+          line-height:var(--line-h);
+          height:var(--line-h);
+          color:rgba(0,0,0,.5);
+          text-shadow:0 0 3px rgba(255,255,255,.5);
+          transition:color .3s, font-size .3s;
+        }
+        .lyrics-list li.active{
+          color:#000;
+          font-size:18px;
+          font-weight:900;
+          text-shadow:0 0 8px rgba(255,255,255,1);
+        }
+        .fox-deco{
+          position:absolute;
+          right:-45px;
+          bottom:-25px;
+          width:260px; 
+          z-index:10;
+          pointer-events:none;
+          filter:none;
+          transition: width 0.1s ease-out; 
+        }
+        .control-bar{
+          width:var(--ctrl-w);
+          height:var(--ctrl-h);
+          margin-top:12px;
+          background:var(--gray);
+          border-radius:var(--ctrl-r);
+          position:relative;
+          z-index:5;
+          box-shadow:0 5px 15px rgba(0,0,0,.1);
+          -webkit-user-select:none;
+          user-select:none;
+          display:flex;
+          flex-direction:column;
+          justify-content:space-between;
+          padding:6px 10px;
+          box-sizing:border-box;
+        }
+        .progress-row{
+          display:flex;
+          align-items:center;
+          gap:8px;
+          height:12px;
+        }
+        .time{
+          font-size:10px;
+          font-weight:800;
+          color:rgba(0,0,0,.70);
+          width:34px;
+          text-align:center;
+          line-height:1;
+          user-select:none;
+        }
+        .progress{
+          flex:1;
+          height:4px;
+          background:rgba(0,0,0,.20);
+          border-radius:999px;
+          position:relative;
+          overflow:hidden;
+          cursor:pointer;
+          touch-action:none;
+        }
+        .progress-fill{
+          position:absolute;
+          left:0; top:0; bottom:0;
+          width:0%;
+          background:#fff;
+          border-radius:999px;
+          pointer-events:none;
+        }
+        .progress-dot{
+          position:absolute;
+          top:50%;
+          left:0%;
+          transform:translate(-50%,-50%);
+          width:8px;
+          height:8px;
+          border-radius:50%;
+          background:#fff;
+          box-shadow:0 1px 3px rgba(0,0,0,.25);
+          pointer-events:none;
+        }
+        .btn-row{
+          height:25px;
+          display:flex;
+          align-items:center;
+          justify-content:space-evenly;
+        }
+        .ctrl-btn{
+          background:none;
+          border:none;
+          cursor:pointer;
+          padding:6px;
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          transition:transform .2s;
+        }
+        .ctrl-btn:active{ transform:scale(.95); }
+        .ctrl-btn svg{ width:22px; height:22px; fill:#fff; }
+        .play-btn svg{ width:28px; height:28px; }
+        #modeBtn svg{ width:16px; height:16px; opacity:.9; }
+        .modal-mask{
+          position:fixed; inset:0;
+          background:rgba(0,0,0,.45);
+          display:none;
+          align-items:center;
+          justify-content:center;
+          padding:20px;
+          box-sizing:border-box;
+          z-index:9999;
+        }
+        .modal-mask.show{ display:flex; }
+        .modal{
+          width:min(560px, 100%);
+          max-height:86vh;
+          overflow:auto;
+          background:rgba(255,255,255,.86);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          border:1px solid rgba(255,255,255,.65);
+          border-radius:16px;
+          box-shadow:0 18px 60px rgba(0,0,0,.35);
+          padding:16px;
+          box-sizing:border-box;
+          color:#111;
+        }
+        .modal h3{
+          margin:0 0 10px 0;
+          font-size:16px;
+          font-weight:900;
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          position:sticky;
+          top:0;
+          background:rgba(255,255,255,.86);
+          padding:6px 0;
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          z-index:2;
+        }
+        .modal .close{
+          border:none;
+          background:none;
+          font-size:22px;
+          cursor:pointer;
+          line-height:1;
+        }
+        .row{ margin:10px 0; }
+        .label{ font-size:12px; font-weight:800; opacity:.85; margin-bottom:6px; }
+        .ipt, .ta{
+          width:100%;
+          border-radius:12px;
+          border:1px solid rgba(0,0,0,.12);
+          background:rgba(255,255,255,.75);
+          padding:10px 12px;
+          outline:none;
+          box-sizing:border-box;
+          font-size:14px;
+        }
+        .ta{ min-height:110px; resize:vertical; }
+        .btns{ display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+        .b{
+          flex:1;
+          min-width:100px;
+          border:none;
+          border-radius:12px;
+          padding:12px;
+          cursor:pointer;
+          font-weight:900;
+          font-size:13px;
+        }
+        .b.primary{ background:#111; color:#fff; }
+        .b.ghost{ background:rgba(0,0,0,.07); color:#111; }
+        .tip{
+          font-size:12px;
+          opacity:.75;
+          line-height:1.5;
+          margin-top:8px;
+        }
+        .plist{
+          display:flex;
+          flex-direction:column;
+          gap:8px;
+          margin-top:8px;
+        }
+        .pitem{
+          background:rgba(0,0,0,.06);
+          border:1px solid rgba(0,0,0,.06);
+          border-radius:12px;
+          padding:10px 12px;
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          gap:10px;
+          cursor:pointer;
+        }
+        .pitem.active{
+          border-color:rgba(0,0,0,.22);
+          background:rgba(0,0,0,.09);
+        }
+        .pmeta{
+          min-width:0;
+          display:flex;
+          flex-direction:column;
+          gap:2px;
+        }
+        .pname{
+          font-weight:900;
+          font-size:14px;
+          white-space:nowrap;
+          overflow:hidden;
+          text-overflow:ellipsis;
+          max-width:360px;
+        }
+        .psub{
+          font-size:11px;
+          opacity:.7;
+          display:flex;
+          gap:10px;
+        }
+        .pill{
+          font-size:11px;
+          padding:4px 8px;
+          border-radius:999px;
+          background:rgba(0,0,0,.08);
+          white-space:nowrap;
+        }
+        .danger{
+          background:rgba(180,0,0,.10);
+          color:#7a0000;
+        }
+        .toast{
+          position:fixed;
+          left:50%;
+          bottom:22px;
+          transform:translateX(-50%);
+          background:rgba(0,0,0,.78);
+          color:#fff;
+          padding:10px 12px;
+          border-radius:999px;
+          font-size:12px;
+          z-index:10000;
+          display:none;
+          max-width:min(92vw, 520px);
+          text-align:center;
+        }
+        .toast.show{ display:block; }
+    </style>
+</head>
+<body onclick="exitEditMode(event)">
+
+    <input type="file" id="avatar-upload" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)">
+    <input type="file" id="backup-upload" accept=".json" style="display:none" onchange="importBackup(event)">
+    <input type="file" id="char-avatar-upload" accept="image/*" style="display:none" onchange="handleCharAvatarUpload(event)">
+    <input type="file" id="char-bg-upload" accept="image/*" style="display:none" onchange="handleCharBgUpload(event)">
+
+    <!-- 通话界面 -->
+    <div id="incall-overlay">
+        <div class="incall-avatar"></div>
+        <div class="incall-name">未知</div>
+        <div class="incall-number">微信语音通话</div>
+        <div class="incall-timer" id="call-timer">00:00</div>
+        <div class="incall-caption" id="call-caption">...</div>
+        <div class="incall-btn-area"><div class="btn-end-call" onclick="endCall()">❌</div></div>
+    </div>
+
+    <div class="status-bar">
+        <span id="clock">23:15</span>
+        <div style="display:flex;gap:6px;"><span>5G</span><span>85%</span></div>
+    </div>
+
+    <!-- 桌面 -->
+    <div class="music-widget">
+        <div class="vinyl-record" id="record" onclick="toggleMusic(event)"></div>
+        <div class="lyrics-box" id="lyricsBox"><div class="lyrics-content">♪ 晚风吹过窗台，想念你的微笑...</div></div>
+    </div>
+
+    <div class="desktop-container">
+        <!-- 左侧白色图标盒子，使用百分比自适应，绝对不重叠 -->
+        <div class="icon-area">
+            <div class="app-icon" data-idx="0" style="left: 8%; top: 8%; background-image:url('https://z.wiki/u/gcD1iY9LK')" onclick="handleClick('wechat')"><div class="app-label">微信</div></div>
+            <div class="app-icon" data-idx="1" style="left: 56%; top: 8%; background-image:url('https://z.wiki/u/2UaBLMLaG')" onclick="handleClick('bill')"><div class="app-label">账单</div></div>
+            <div class="app-icon" data-idx="2" style="left: 8%; top: 56%; background-image:url('https://z.wiki/u/iT1x92rbN')" onclick="handleClick('itinerary-app')"><div class="app-label">踪迹</div></div>
+            <div class="app-icon" data-idx="3" style="left: 56%; top: 56%; background-image:url('https://z.wiki/u/R3PFm7dix')" onclick="openApp('music-app')"><div class="app-label">音乐</div></div>
+        </div>
+        <!-- 右侧方形组件 -->
+        <div class="square-widget"></div>
+        <!-- 左下角日记组件 -->
+        <div class="photo-widget" onclick="openPolaroid()"><div class="app-label" style="bottom:-25px;">日记</div></div>
+    </div>
+
+    <div class="dock">
+        <div class="dock-icon" style="background-image:url('https://z.wiki/u/mT7L7GIF8')" onclick="openApp('api-app')"><div class="app-label">API</div></div>
+        <div class="dock-icon" style="background-image:url('https://z.wiki/u/TvVcMpr6G')" onclick="openApp('worldbook-app')"><div class="app-label">世界书</div></div>
+        <div class="dock-icon" style="background-image:url('https://z.wiki/u/kbVFbBpFD')" onclick="openApp('memory-app')"><div class="app-label">记忆</div></div>
+    </div>
+
+    <!-- 拍立得 -->
+    <div id="polaroid-overlay" onclick="closePolaroid(event)">
+        <img src="https://picsum.photos/seed/polaroid/600/800" class="polaroid-img" id="polaroid-img" onclick="openDiary(event)">
+        <div id="polaroid-text"></div>
+    </div>
+
+    <!-- APP: 日记 -->
+    <div id="diary-app" class="app-window">
+        <div id="diary-bg-texture"></div>
+        <div class="diary-header"><span class="diary-back" onclick="closeDiary()">❮</span><span>我的日记</span></div>
+        <div class="diary-container" id="diary-container">
+            <div style="text-align:center;color:#999;margin-top:50px;">暂无日记，开始记录生活吧~</div>
+        </div>
+    </div>
+
+    <!-- APP: 记忆中枢 -->
+    <div id="memory-app" class="app-window">
+        <div class="app-back-btn" onclick="closeAll()">❮</div>
+        <div class="wb-glass-panel" style="margin-top:80px;">
+            <div class="wb-header" style="margin-bottom:20px;font-size:16px;">🧠 角色记忆中枢</div>
+            <div style="color:#666;font-size:12px;margin-bottom:10px;">选择角色：</div>
+            <select class="wb-input" id="memory-char-select"><option>请先在微信添加好友</option></select>
+            <div style="color:#666;font-size:12px;margin-bottom:10px;margin-top:15px;">当前记忆总结：</div>
+            <textarea class="wb-textarea" id="memory-display" style="height:150px;" readonly placeholder="暂无记忆数据..."></textarea>
+            <button class="wb-add-btn" style="background:rgba(7,193,96,0.8);color:#fff;" onclick="generateMemory()">生成 / 更新记忆</button>
+            <div style="font-size:10px;color:#999;text-align:center;margin-top:10px;">* 内部已配置高级总结提示词，点击按钮将自动调用 API 进行计算。</div>
+        </div>
+    </div>
+
+    <!-- APP: 微信 -->
+    <div id="wechat" class="app-window">
+        <div class="wx-top-bar" id="wx-main-title"><span>微信</span><span>+</span></div>
+        <div id="tab-chat" class="wx-page active"></div>
+        <div id="tab-contact" class="wx-page" style="background:#fff;">
+            <div class="wx-group" style="margin-top:0;">
+                <div class="wx-cell" onclick="openApp('char-setup-app')"><div class="wx-cell-icon" style="background:#FA9D3B;color:#fff;border-radius:4px;width:36px;height:36px;">👤</div><div class="wx-cell-text">新的朋友</div></div>
+                <div class="wx-cell"><div class="wx-cell-icon" style="background:#07C160;color:#fff;border-radius:4px;width:36px;height:36px;">👥</div><div class="wx-cell-text">群聊</div></div>
+                <div class="wx-cell"><div class="wx-cell-icon" style="background:#2782D7;color:#fff;border-radius:4px;width:36px;height:36px;">🏷️</div><div class="wx-cell-text">标签</div></div>
+            </div>
+            <div style="padding:5px 15px;background:#f7f7f7;color:#999;font-size:12px;">我的好友</div>
+            <div id="wx-contact-list"></div>
+        </div>
+        <div id="tab-discover" class="wx-page" style="background:#f7f7f7;">
+            <div class="wx-group"><div class="discover-item" onclick="openMoments()"><img src="https://z.wiki/u/gcD1iY9LK" style="width:22px;height:22px;margin-right:15px"><span class="discover-text">朋友圈</span><span class="discover-arrow">›</span></div></div>
+            <div class="wx-group"><div class="discover-item"><img src="https://z.wiki/u/iT1x92rbN" style="width:22px;height:22px;margin-right:15px"><span class="discover-text">视频号</span><span class="discover-arrow">›</span></div></div>
+        </div>
+        <div id="tab-me" class="wx-page" style="background:#f7f7f7;">
+            <div class="me-header">
+                <div class="me-avatar" id="my-avatar" style="background-image:url('https://picsum.photos/seed/user/200/200')" onclick="changeAvatar()"></div>
+                <div class="me-info">
+                    <div class="me-name" id="my-name" onclick="changeName()">点击设置昵称</div>
+                    <div class="me-id" id="my-id" onclick="changeWxId()">微信号：未设置</div>
+                    <div class="me-status">+ 状态</div>
+                </div>
+                <div style="opacity:0.5;font-size:20px;">⚃</div>
+                <div class="wx-cell-arrow" style="margin-left:10px;">›</div>
+            </div>
+            <div class="wx-group">
+                <div class="wx-cell"><div class="wx-cell-icon">🟢</div><div class="wx-cell-text">服务</div><div class="wx-cell-arrow">›</div></div>
+            </div>
+            <div class="wx-group">
+                <div class="wx-cell"><div class="wx-cell-icon">📦</div><div class="wx-cell-text">收藏</div><div class="wx-cell-arrow">›</div></div>
+                <div class="wx-cell" onclick="openMoments()"><div class="wx-cell-icon">🖼️</div><div class="wx-cell-text">朋友圈</div><div class="wx-cell-arrow">›</div></div>
+                <div class="wx-cell"><div class="wx-cell-icon">🎦</div><div class="wx-cell-text">视频号与公众号</div><div class="wx-cell-arrow">›</div></div>
+                <div class="wx-cell"><div class="wx-cell-icon">🛍️</div><div class="wx-cell-text">小店与卡包</div><div class="wx-cell-arrow">›</div></div>
+                <div class="wx-cell"><div class="wx-cell-icon">😊</div><div class="wx-cell-text">表情</div><div class="wx-cell-arrow">›</div></div>
+            </div>
+            <div class="wx-group">
+                <div class="wx-cell" onclick="openWxSettings()"><div class="wx-cell-icon">⚙️</div><div class="wx-cell-text">设置</div><div class="wx-cell-arrow">›</div></div>
+            </div>
+        </div>
+        <div class="wx-nav">
+            <div class="wx-tab active" onclick="switchTab('chat',this)"><span class="wx-tab-icon">💬</span>微信</div>
+            <div class="wx-tab" onclick="switchTab('contact',this)"><span class="wx-tab-icon">📒</span>通讯录</div>
+            <div class="wx-tab" onclick="switchTab('discover',this)"><span class="wx-tab-icon">🧭</span>发现</div>
+            <div class="wx-tab" onclick="switchTab('me',this)"><span class="wx-tab-icon">👤</span>我</div>
+        </div>
+
+        <!-- 朋友圈 -->
+        <div id="wx-moments-view">
+            <div style="position:absolute;top:0;left:0;width:100%;height:60px;z-index:99;display:flex;align-items:center;padding:0 15px;">
+                <div onclick="closeMoments()" style="width:30px;height:30px;background:rgba(0,0,0,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;">❮</div>
+            </div>
+            <div class="moments-header">
+                <img src="https://z.wiki/u/TaJOhDla7" class="moments-bg">
+                <div class="moments-user-row">
+                    <span class="moments-nickname" id="moments-my-name">我</span>
+                    <div class="moments-avatar" id="moments-my-avatar" style="background-image:url('https://picsum.photos/seed/user/200/200')"></div>
+                </div>
+            </div>
+            <div id="moments-feed" style="padding-bottom:50px;"><div style="text-align:center;color:#999;margin-top:30px;">暂无朋友圈动态</div></div>
+            <div class="m-input-bar" id="m-input-bar">
+                <input type="text" class="chat-input" id="m-input" placeholder="评论...">
+                <button onclick="submitComment()" style="background:#07C160;color:#fff;border:none;padding:6px 12px;border-radius:4px;">发送</button>
+            </div>
+        </div>
+
+        <!-- 聊天界面 -->
+        <div id="wx-chat-view">
+            <div class="wx-top-bar"><span onclick="closeChat()" id="chat-top-name">❮ 聊天</span><span>•••</span></div>
+            <div class="chat-area" id="chat-box"></div>
+            <div class="chat-bottom-wrap" id="chat-bottom-wrap">
+                <div class="chat-input-bar">
+                    <div class="wx-icon-btn">🔊</div>
+                    <input type="text" class="chat-input" id="wx-input">
+                    <div class="wx-icon-btn" onclick="toggleEmojiPanel()">😀</div>
+                    <div class="wx-icon-btn" onclick="toggleExtPanel()">⊕</div>
+                    <button onclick="sendMsg()" class="wx-send-btn">发送</button>
+                </div>
+                <div class="wx-panel-area" id="wx-panel-area">
+                    <div class="wx-ext-panel" id="wx-ext-panel">
+                        <div class="ext-item"><div class="ext-icon">🖼️</div><div>照片</div></div>
+                        <div class="ext-item"><div class="ext-icon">📷</div><div>拍摄</div></div>
+                        <div class="ext-item" onclick="startWeChatCall()"><div class="ext-icon">📞</div><div>语音通话</div></div>
+                        <div class="ext-item"><div class="ext-icon">📍</div><div>位置</div></div>
+                        <div class="ext-item" onclick="openRedPacket()"><div class="ext-icon">🧧</div><div>红包</div></div>
+                        <div class="ext-item"><div class="ext-icon">🎁</div><div>礼物</div></div>
+                        <div class="ext-item"><div class="ext-icon">⇄</div><div>转账</div></div>
+                        <div class="ext-item"><div class="ext-icon">🎤</div><div>语音输入</div></div>
+                    </div>
+                    <div class="wx-emoji-panel" id="wx-emoji-panel">
+                        <div style="width:100%;text-align:center;color:#999;margin-top:50px;">表情包功能开发中...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 红包封面 -->
+        <div id="wx-redpacket-view" class="wx-page" style="z-index:30;background:#f1f1f1;display:none;flex-direction:column;">
+            <div class="wx-top-bar" style="background:#fff;">
+                <span onclick="closeRedPacket()" style="font-size:24px;cursor:pointer;">✕</span>
+                <span style="font-weight:bold;">我的红包封面</span>
+                <span>•••</span>
+            </div>
+            <div style="display:flex;justify-content:space-around;background:#fff;padding:20px;margin:15px;border-radius:12px;">
+                <div style="text-align:center;color:#ff5252;cursor:pointer;"><div style="font-size:28px;margin-bottom:5px;">⊕</div>制作我的封面</div>
+                <div style="text-align:center;color:#ff5252;cursor:pointer;"><div style="font-size:28px;margin-bottom:5px;">🧧</div>领封面</div>
+            </div>
+            <div style="background:#fff;margin:0 15px;border-radius:12px;padding:30px 20px;display:flex;flex-direction:column;align-items:center;">
+                <div style="width:180px;height:260px;background:#ff5252;border-radius:10px;position:relative;box-shadow:0 4px 15px rgba(255,0,0,0.2);">
+                    <div style="position:absolute;bottom:40px;left:50%;transform:translateX(-50%);width:60px;height:60px;background:#f5d39b;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#d3a052;font-size:24px;font-weight:bold;">開</div>
+                </div>
+                <div style="margin-top:20px;font-weight:bold;color:#333;font-size:18px;">默认</div>
+                <button style="margin-top:20px;background:#ff5252;color:#fff;border:none;padding:12px 60px;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;">使用</button>
+            </div>
+            <div style="text-align:center;color:#576b95;font-size:14px;margin-top:20px;cursor:pointer;">没有更多封面了，去领取</div>
+        </div>
+
+        <!-- 微信设置 -->
+        <div id="wx-settings-view">
+            <div class="wx-top-bar"><span onclick="closeWxSettings()">❮ 返回</span><span style="font-weight:bold;">设置</span><span></span></div>
+            <div style="padding:20px;margin-top:50px;">
+                <div style="color:#333;font-size:14px;margin-bottom:20px;text-align:center;">管理你的所有存档数据</div>
+                <button class="wb-add-btn" onclick="exportBackup()" style="background:#4CAF50;color:#fff;border:none;">📥 导出全局备份</button>
+                <button class="wb-add-btn" onclick="document.getElementById('backup-upload').click()" style="background:#FA9D3B;color:#fff;border:none;">📤 导入全局备份</button>
+                <div style="font-size:12px;color:#999;text-align:center;margin-top:10px;">* 导入备份后手机将自动重启并恢复所有数据。</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP: 账单 -->
+    <div id="bill" class="app-window">
+        <div class="app-back-btn" onclick="closeAll()">❮</div>
+        <div style="padding:70px 20px 80px 20px;">
+            <div style="text-align:center;margin-bottom:25px;"><div style="color:#888;font-size:12px;">当前总资产</div><div style="font-size:36px;font-weight:bold;color:#333;">¥ 0.00</div></div>
+            <div class="bill-card"><div style="color:#999;font-weight:bold;margin-bottom:10px;border-bottom:1px solid #eee;padding-bottom:5px;">📥 收入</div><div style="text-align:center;color:#ccc;font-size:12px;">暂无记录</div></div>
+            <div class="bill-card"><div style="color:#999;font-weight:bold;margin-bottom:10px;border-bottom:1px solid #eee;padding-bottom:5px;">📤 支出</div><div style="text-align:center;color:#ccc;font-size:12px;">暂无记录</div></div>
+        </div>
+    </div>
+
+    <!-- APP: 行踪 -->
+    <div id="itinerary-app" class="app-window">
+        <div class="app-back-btn" onclick="closeAll()">❮</div>
+        <div class="wb-glass-panel" style="margin-top:80px;">
+            <div class="wb-header" style="margin-bottom:20px;font-size:16px;">📍 角色私人行踪</div>
+            <select class="wb-input" id="itinerary-char-select" onchange="showItinerary()"><option>请先在微信添加好友</option></select>
+            <div class="wb-textarea" id="itinerary-display" style="height:150px;overflow-y:auto;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;">
+                暂无行程数据，敬请期待后续互动功能...
+            </div>
+        </div>
+    </div>
+
+    <!-- APP: API 配置中心 -->
+    <div id="api-app" class="app-window">
+        <div class="app-back-btn" style="color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.5);" onclick="closeAll()">❮</div>
+        <div class="glass-panel">
+            <h2>API 模型配置</h2>
+            <div class="api-hint">注意：请使用支持跨域(CORS)的API代理地址。</div>
+            <input type="text" id="api-url" placeholder="API URL (如 https://api.deepseek.com/v1)">
+            <input type="password" id="api-key" placeholder="API Key (sk-...)">
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="api-models" list="model-list" placeholder="输入或拉取模型 (如 gpt-4o)" style="flex:1; margin:0;">
+                <button onclick="fetchModels()" style="margin:0; width:auto; padding:0 15px;">拉取</button>
+            </div>
+            <datalist id="model-list"></datalist>
+            <button onclick="saveApiConfig()" style="background:#A8E6CF; color:#333; margin-top:5px;">保存配置</button>
+        </div>
+    </div>
+
+    <!-- APP: 世界书 -->
+    <div id="worldbook-app" class="app-window">
+        <div class="app-back-btn" style="color:#333;text-shadow:0 1px 2px rgba(255,255,255,0.5);" onclick="closeAll()">❮</div>
+        <div class="wb-glass-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+                <span style="width:30px;"></span><span class="wb-header">[编辑世界书]</span>
+                <span style="color:#07C160;font-size:14px;cursor:pointer;font-weight:bold;" onclick="toggleWbEdit()">编辑</span>
+            </div>
+            <button class="wb-add-btn" onclick="addWorldbook()">+ 创建新世界书</button>
+            <div id="wb-list"></div>
+        </div>
+    </div>
+
+    <!-- APP: AI 角色设定面板 -->
+    <div id="char-setup-app" class="app-window">
+        <div class="app-back-btn" style="color:#333;text-shadow:0 1px 2px rgba(255,255,255,0.5);" onclick="closeAll()">❮</div>
+        <div class="wb-glass-panel" style="margin-top:50px;">
+            <div class="wb-header" style="margin-bottom:20px;font-size:16px;">🤖 AI 角色人设配置</div>
+            <div class="char-setup-label" style="text-align:center;">[添加人物头像]</div>
+            <div class="char-avatar-preview" id="char-avatar-preview" onclick="document.getElementById('char-avatar-upload').click()">+</div>
+            <div style="display:flex;gap:10px;">
+                <div class="char-setup-group" style="flex:1;"><div class="char-setup-label">姓名</div><input type="text" class="wb-input" id="char-name" placeholder="必填"></div>
+                <div class="char-setup-group" style="flex:1;"><div class="char-setup-label">性别</div><input type="text" class="wb-input" id="char-gender" placeholder="选填"></div>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <div class="char-setup-group" style="flex:1;"><div class="char-setup-label">年龄</div><input type="text" class="wb-input" id="char-age" placeholder="选填"></div>
+                <div class="char-setup-group" style="flex:1;"><div class="char-setup-label">生日</div><input type="text" class="wb-input" id="char-birthday" placeholder="选填"></div>
+            </div>
+            <div class="char-setup-group"><div class="char-setup-label">身份/人设</div><input type="text" class="wb-input" id="char-identity" placeholder="如：高冷总裁 / 魔法学院学生"></div>
+            <div class="char-setup-group"><div class="char-setup-label">💰 资产评级与经济状况</div><input type="text" class="wb-input" id="char-assets" placeholder="如：S级，富可敌国"></div>
+            <div class="char-setup-group"><div class="char-setup-label">外貌特征</div><input type="text" class="wb-input" id="char-appearance" placeholder="如：银发红瞳，身高180"></div>
+            <div class="char-setup-group"><div class="char-setup-label">性格</div><input type="text" class="wb-input" id="char-personality" placeholder="如：外冷内热，傲娇"></div>
+            <div class="char-setup-group"><div class="char-setup-label">背景故事【公开信息】</div><textarea class="wb-textarea" id="char-bg-public" placeholder="大家都知道的信息..."></textarea></div>
+            <div class="char-setup-group"><div class="char-setup-label">背景故事【绝对机密，未公开信息】</div><textarea class="wb-textarea" id="char-bg-secret" placeholder="只有AI自己知道的秘密..."></textarea></div>
+            <div class="char-setup-group"><div class="char-setup-label">生存方式</div><input type="text" class="wb-input" id="char-survival" placeholder="如：靠接赏金任务为生"></div>
+            <div class="char-setup-group"><div class="char-setup-label">初始关系</div><input type="text" class="wb-input" id="char-relation" placeholder="如：青梅竹马 / 宿敌"></div>
+            <div style="border-top:1px dashed rgba(0,0,0,0.2);margin:20px 0;"></div>
+            <div class="char-setup-group">
+                <div class="char-setup-label">[当前聊天背景设置]</div>
+                <div class="char-avatar-preview" id="char-bg-preview" style="width:100%; height:100px; border-radius:12px; background: rgba(255,255,255,0.5); border: 2px dashed rgba(0,0,0,0.2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; color: rgba(0,0,0,0.5);" onclick="document.getElementById('char-bg-upload').click()">点击从相册选择背景图</div>
+            </div>
+            <button class="wb-add-btn" style="background:rgba(7,193,96,0.8);color:#fff;margin-top:10px;" onclick="saveNewCharacter()">保存并添加好友</button>
+        </div>
+    </div>
+
+    <!-- ===== 新增：音乐软件 (歌词滚动播放器) ===== -->
+    <div id="music-app" class="app-window">
+        <div class="app-back-btn" style="color:#333;text-shadow:0 1px 2px rgba(255,255,255,0.5);z-index:9999;" onclick="closeAll()">❮</div>
+        <div class="player-container">
+            <div class="info-panel" id="infoPanel" title="双击切换背景（隐藏）">
+              <div class="bg-layer" id="bgLayer"></div>
+              <div class="content-layer">
+                <div class="song-title" id="title">若梦</div>
+                <div class="lyrics-wrapper">
+                  <ul class="lyrics-list" id="lyricsList"><li>点击播放开始</li></ul>
+                </div>
+              </div>
+              <img class="fox-deco" id="foxDeco" alt="deco" src="https://l.urusai.cc/UyqzY.png">
+            </div>
+        
+            <div class="control-bar" id="controlBar" title="长按打开隐藏设置（隐藏）">
+              <div class="progress-row">
+                <div class="time" id="curTime">00:00</div>
+                <div class="progress" id="progress">
+                  <div class="progress-fill" id="progressFill"></div>
+                  <div class="progress-dot" id="progressDot"></div>
+                </div>
+                <div class="time" id="durTime">00:00</div>
+              </div>
+        
+              <div class="btn-row">
+                <button class="ctrl-btn" id="modeBtn" aria-label="切换播放模式">
+                  <svg viewBox="0 0 24 24" id="modeIcon">
+                    <path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"></path>
+                  </svg>
+                </button>
+                <button class="ctrl-btn" id="prevBtn" aria-label="上一曲">
+                  <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button class="ctrl-btn play-btn" id="playBtn" aria-label="播放/暂停">
+                  <svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <button class="ctrl-btn" id="nextBtn" aria-label="下一曲">
+                  <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+              </div>
+            </div>
+        </div>
+        
+        <!-- 隐藏设置面板 -->
+        <div class="modal-mask" id="settingsMask">
+            <div class="modal">
+              <h3>隐藏设置<button class="close" id="closeSettings" aria-label="关闭">×</button></h3>
+              <div class="row">
+                <div class="label">右下角装饰图 (URL)</div>
+                <input class="ipt" id="decoInput" placeholder="粘贴透明背景图片链接 https://..." />
+                <div class="btns">
+                  <button class="b ghost" id="deco1Btn">原版狐狸</button>
+                  <button class="b ghost" id="deco2Btn">新版狐狸</button>
+                  <button class="b primary" id="applyDecoBtn">应用自定义</button>
+                </div>
+                <div class="label" style="margin-top:12px;">实时调整装饰大小 (拖动看看效果)</div>
+                <input type="range" id="decoSizeSlider" min="100" max="500" value="260" style="width:100%; margin-top:5px; accent-color: #111;">
+              </div>
+              <div class="row">
+                <div class="label">背景图（URL）</div>
+                <input class="ipt" id="bgInput" placeholder="粘贴图片链接 https://..." />
+                <div class="btns">
+                  <button class="b ghost" id="pickBgBtn">从相册选择背景</button>
+                  <button class="b ghost" id="usePresetBg">使用预设背景</button>
+                </div>
+              </div>
+              <div class="row">
+                <div class="label">批量导入（每行：歌名|链接|歌词 或 仅 链接）</div>
+                <textarea class="ta" id="batchInput" placeholder="示例：\n若梦|https://xxx.com/a.mp3|[00:00.00]第一句\n仅链接也可以：\nhttps://xxx.com/b.mp3"></textarea>
+                <div class="btns">
+                  <button class="b ghost" id="batchReplaceBtn">清空并导入为歌单</button>
+                  <button class="b ghost" id="batchAppendBtn">追加到当前歌单</button>
+                </div>
+              </div>
+              <div class="row"><div class="btns"><button class="b primary" id="openPlaylistBtn">查看歌单</button></div></div>
+              <div class="row"><div class="label">当前歌曲名</div><input class="ipt" id="titleInput" /></div>
+              <div class="row"><div class="label">当前音乐链接（MP3 直链）</div><input class="ipt" id="audioInput" /></div>
+              <div class="row"><div class="label">当前 LRC 歌词</div><textarea class="ta" id="lrcInput"></textarea></div>
+              <div class="btns"><button class="b primary" id="applyBtn">应用到当前歌曲</button></div>
+            </div>
+        </div>
+        
+        <!-- 歌单查看面板 -->
+        <div class="modal-mask" id="plistMask">
+            <div class="modal">
+              <h3>我的歌单<button class="close" id="closePlist" aria-label="关闭">×</button></h3>
+              <div class="tip">点击一首歌即可跳转播放；长按一首歌可删除。</div>
+              <div class="plist" id="plist"></div>
+            </div>
+        </div>
+        <input id="bgFileInput" type="file" accept="image/*" style="display:none" />
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="home-bar" onclick="closeAll()"></div>
+    
+    <!-- 保留原版桌面组件的音频控制 -->
+    <audio id="bgm" src="https://cdn.pixabay.com/download/audio/2022/02/22/audio_d1718ab41b.mp3" loop></audio>
+
+    <script>
+        // --- 拍立得逻辑 (已复活) ---
+        const photoData = [
+            { url: "https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3", text: "又在偷看别人日记" }, 
+            { url: "https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3", text: "听风，看云，做个懒骨头。" }
+        ];
+        let lastPhotoIdx = -1;
+
+        function openPolaroid() {
+            const overlay = document.getElementById('polaroid-overlay');
+            const img = document.getElementById('polaroid-img');
+            const textEl = document.getElementById('polaroid-text');
+            
+            let idx; do { idx = Math.floor(Math.random() * photoData.length); } while (idx === lastPhotoIdx && photoData.length > 1); lastPhotoIdx = idx;
+            const item = photoData[idx];
+            textEl.innerText = item.text;
+            
+            const sfx = new Audio('https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3'); 
+            sfx.play();
+
+            overlay.style.display = 'flex';
+            setTimeout(() => {
+                overlay.classList.add('active');
+                img.classList.add('animate');
+                textEl.classList.add('show');
+            }, 10);
+        }
+
+        function closePolaroid(e) {
+            if(e && e.target.id !== 'polaroid-overlay') return; 
+            const overlay = document.getElementById('polaroid-overlay');
+            const img = document.getElementById('polaroid-img');
+            const textEl = document.getElementById('polaroid-text');
+            overlay.classList.remove('active');
+            img.classList.remove('animate');
+            textEl.classList.remove('show');
+            setTimeout(() => { overlay.style.display = 'none'; }, 300);
+        }
+
+        // --- 日记逻辑 (已复活) ---
+        function openDiary(e) {
+            e.stopPropagation();
+            document.getElementById('polaroid-overlay').style.display = 'none';
+            document.getElementById('diary-app').style.display = 'flex';
+        }
+        function closeDiary() { document.getElementById('diary-app').style.display = 'none'; }
+
+        // --- 桌面音乐组件逻辑 (保留) ---
+        function toggleMusic(e){
+            e.stopPropagation(); const audio = document.getElementById('bgm'); const r = document.getElementById('record'); const l = document.getElementById('lyricsBox');
+            if(r.classList.contains('playing')) { audio.pause(); r.classList.remove('playing'); l.classList.remove('show'); } 
+            else { audio.play(); r.classList.add('playing'); l.classList.add('show'); }
+        }
+
+        // --- 记忆中枢核心提示词 ---
+        const MEMORY_PROMPT = `【人物记忆总结报告】
+**上次存档时间**：[自动填入上一条记忆的结束时间]
+**本次更新范围**：[起始时间] 至 [结束时间]
+**一、分时段剧情流水账（新增部分）**
+1. [时间段]：地点：[位置] - [在场人物][事情，起因，经过，经过][核心事件简述发生了什么事]
+将故事剧情很长的聊天剧情内容，尽可能压缩到最短。  
+## 要求
+1. **长度**：不超过 400 字。  
+2. **整合**：将旧总结的核心信息 + 新对话中的重点，融合成一份连贯的内容。  
+3. **关注点**：事件的发生时间、顺序；人物关系与情绪的变化；关键事件的发展、转折；重要信息的交换、决策。
+4. **风格**：客观、中立、简洁，保证信息完整。  
+5. **目标**：保留对话人物char/NPC/usar身份，char/NPC后续能基于这份内容继续剧情，关键信息都包含其中。  
+## 输出格式
+直接输出一段合并后的文本
+1. **逻辑**：读取【上一次的记忆总结】和【最近的新对话】。
+2. **目标**：生成一段新的、简洁的、结构化的剧情总结报告。
+3. **要求**：直接输出报告，不要包含任何多余的对话或解释。
+**二、核心要素提炼与分析**
+1. **人设性格复盘**：[校准检查：正确√ / 偏离!]
+2. **重要节点**：[关键转折/新增约定/物品变更]
+3. **关系动态评估**：[当前关系阶段/关系定性]
+[System Notice]: 记忆库更新完毕。`;
+
+        // 安全解析 JSON
+        function safeParse(key, defaultVal) {
+            try { const val = localStorage.getItem(key); return val ? JSON.parse(val) : defaultVal; } 
+            catch(e) { return defaultVal; }
+        }
+
+        async function generateMemory() {
+            const charName = document.getElementById('memory-char-select').value;
+            if(charName === '请先在微信添加好友') { alert('请先添加好友！'); return; }
+            const apiUrl = localStorage.getItem('apiUrl');
+            const apiKey = localStorage.getItem('apiKey');
+            const apiModel = localStorage.getItem('apiModel');
+            if(!apiUrl || !apiKey || !apiModel || apiModel === '请先拉取模型') { alert('请先在 API 配置中心填写 URL、Key 并选择模型！'); return; }
+            const display = document.getElementById('memory-display');
+            display.value = "正在调用 API 生成记忆总结...\n(内部已附带高级总结提示词，请耐心等待)";
+            const chatHistoryHtml = localStorage.getItem('chatHistory_' + charName) || '';
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = chatHistoryHtml;
+            let chatText = '';
+            tempDiv.querySelectorAll('.msg-row').forEach(row => {
+                const isSelf = row.classList.contains('self');
+                const text = row.querySelector('.bubble').innerText;
+                chatText += (isSelf ? "我: " : charName + ": ") + text + "\n";
+            });
+            if(!chatText) { display.value = "暂无聊天记录，无法生成记忆。"; return; }
+            try {
+                const res = await fetch(apiUrl.replace(/\/$/, '') + '/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+                    body: JSON.stringify({
+                        model: apiModel,
+                        messages: [
+                            { role: "system", content: MEMORY_PROMPT },
+                            { role: "user", content: "以下是最近的聊天记录，请生成记忆总结：\n" + chatText }
+                        ]
+                    })
+                });
+                if(!res.ok) throw new Error('API 请求失败，可能是跨域拦截或密钥错误');
+                const data = await res.json();
+                display.value = data.choices[0].message.content;
+                alert('记忆更新成功！');
+            } catch(err) { display.value = "生成失败：" + err.message; }
+        }
+
+        // --- 世界书逻辑 ---
+        let wbCount = 0;
+        function addWorldbook() {
+            wbCount++;
+            const html = `
+                <div class="wb-card" id="wb-${wbCount}">
+                    <div class="wb-del-btn" onclick="deleteWorldbook(${wbCount})">✕</div>
+                    <div class="wb-card-header">
+                        <input type="text" class="wb-input" style="width:70%;margin:0;" placeholder="世界书名称 (如: 魔法大陆)">
+                        <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+                    </div>
+                    <textarea class="wb-textarea" placeholder="世界观设定..."></textarea>
+                    <div id="wb-entries-${wbCount}"></div>
+                    <button class="wb-add-btn" style="font-size:12px;padding:8px;margin-bottom:0;margin-top:5px;" onclick="addWbEntry(${wbCount})">+ 添加条目</button>
+                </div>
+            `;
+            document.getElementById('wb-list').insertAdjacentHTML('afterbegin', html);
+            saveWorldbooksSilent();
+        }
+        function addWbEntry(id) {
+            const html = `<input type="text" class="wb-input" style="margin-bottom:5px;" placeholder="条目 (如: 角色/地点/规则)">`;
+            document.getElementById(`wb-entries-${id}`).insertAdjacentHTML('beforeend', html);
+            saveWorldbooksSilent();
+        }
+        function toggleWbEdit() { document.getElementById('wb-list').classList.toggle('editing'); }
+        function deleteWorldbook(id) { if(confirm('确定要删除这个世界书吗？')) { document.getElementById(`wb-${id}`).remove(); saveWorldbooksSilent(); } }
+        function saveWorldbooksSilent() {
+            const wbs = [];
+            document.querySelectorAll('.wb-card').forEach(card => {
+                const id = card.id.replace('wb-', '');
+                const title = card.querySelector('.wb-card-header input[type="text"]').value;
+                const enabled = card.querySelector('.switch input').checked;
+                const desc = card.querySelector('textarea').value;
+                const entries = [];
+                card.querySelectorAll(`#wb-entries-${id} input`).forEach(inp => entries.push(inp.value));
+                wbs.push({id, title, enabled, desc, entries});
+            });
+            localStorage.setItem('worldbooks', JSON.stringify(wbs));
+        }
+        document.getElementById('worldbook-app').addEventListener('input', saveWorldbooksSilent);
+        document.getElementById('worldbook-app').addEventListener('change', saveWorldbooksSilent);
+
+        // --- 全局备份与恢复 ---
+        function openWxSettings() { document.getElementById('wx-settings-view').style.display = 'flex'; }
+        function closeWxSettings() { document.getElementById('wx-settings-view').style.display = 'none'; }
+        function exportBackup() {
+            const data = JSON.stringify(localStorage);
+            const blob = new Blob([data], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'Kelivo_Backup.json'; a.click(); URL.revokeObjectURL(url);
+        }
+        function importBackup(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    localStorage.clear();
+                    for(let key in data) { localStorage.setItem(key, data[key]); }
+                    alert('备份恢复成功！即将重启手机...');
+                    location.reload();
+                } catch(err) { alert('备份文件格式错误！'); }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- 微信内打电话 ---
+        let timerInterval=null, snowInterval=null;
+        const sfxCall = new Audio('https://cdn.pixabay.com/download/audio/2021/08/04/audio_bb630cc098.mp3');
+        const sfxEnd = new Audio('https://cdn.pixabay.com/download/audio/2022/03/15/audio_791e8a811d.mp3');
+        const CALL_SCRIPT = ["喂？", "听得到吗？", "找我有什么事呀？", "好的，我知道啦。", "拜拜~"];
+
+        function startWeChatCall() {
+            const name = document.getElementById('chat-top-name').innerText.replace('❮ ', '');
+            document.getElementById('incall-overlay').style.display='flex';
+            document.querySelector('.incall-name').innerText = name;
+            document.querySelector('.incall-avatar').style.backgroundImage = `url('${currentChatAvatar}')`;
+            document.querySelector('.incall-number').innerText = "微信语音通话...";
+            sfxCall.currentTime = 0; sfxCall.loop = true; sfxCall.play();
+            setTimeout(startInCallUI, 2000); 
+        }
+        function startInCallUI() { 
+            sfxCall.pause(); 
+            document.querySelector('.incall-number').innerText = "通话中";
+            let s=0; 
+            document.getElementById('call-caption').innerText="连接中..."; document.getElementById('call-caption').classList.add('show'); 
+            startSnow(); 
+            timerInterval=setInterval(()=>{ s++; const m=Math.floor(s/60).toString().padStart(2,'0'); const sc=(s%60).toString().padStart(2,'0'); document.getElementById('call-timer').innerText=m+':'+sc; },1000); 
+            let i=0; function p(){ if(i<CALL_SCRIPT.length){ document.getElementById('call-caption').style.opacity=0; setTimeout(()=>{ document.getElementById('call-caption').innerText=CALL_SCRIPT[i]; document.getElementById('call-caption').style.opacity=1; i++; setTimeout(p,2500); },300); }else{ document.getElementById('call-caption').innerText="(通话结束)"; } } setTimeout(p,1500); 
+        }
+        function endCall() { sfxCall.pause(); sfxEnd.play(); document.getElementById('incall-overlay').style.display='none'; clearInterval(timerInterval); stopSnow(); document.getElementById('call-timer').innerText="00:00"; }
+        function startSnow() { if(snowInterval)return; snowInterval=setInterval(()=>{ const b=document.createElement('div'); b.className='snowflake'; b.innerText='❄️'; b.style.left=Math.random()*100+'vw'; b.style.animationDuration=Math.random()*3+2+'s'; b.style.opacity=Math.random(); b.style.fontSize=(Math.random()*10+15)+'px'; document.getElementById('incall-overlay').appendChild(b); setTimeout(()=>b.remove(),5000); },300); }
+        function stopSnow() { clearInterval(snowInterval); snowInterval=null; document.querySelectorAll('.snowflake').forEach(s=>s.remove()); }
+
+        // --- API 拉取模型 ---
+        async function fetchModels() {
+            const url = document.getElementById('api-url').value.replace(/\/$/, '');
+            const key = document.getElementById('api-key').value;
+            const input = document.getElementById('api-models');
+            const datalist = document.getElementById('model-list');
+            if(!url || !key) { alert("请先填写 URL 和 Key！"); return; }
+            
+            const oldVal = input.value;
+            input.value = '拉取中...';
+            try {
+                const res = await fetch(url + '/models', { 
+                    method: 'GET', mode: 'cors',
+                    headers: { 'Authorization': 'Bearer ' + key } 
+                });
+                if(!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if(data.data && data.data.length > 0) {
+                    datalist.innerHTML = '';
+                    data.data.forEach(m => { datalist.innerHTML += `<option value="${m.id}">`; });
+                    input.value = data.data[0].id;
+                    alert('拉取成功！请在下拉列表中选择。');
+                } else { throw new Error('未获取到模型列表'); }
+            } catch(e) {
+                input.value = oldVal === '拉取中...' ? '' : oldVal;
+                alert('拉取失败: ' + e.message + '\n\n【重要提示】：您的API代理不支持前端直接拉取(跨域限制)。\n👉 解决办法：请直接在输入框内【手动打字输入】模型名称（如 gpt-4o 或 claude-3-opus），点击保存即可正常聊天！');
+            }
+        }
+        function saveApiConfig() {
+            localStorage.setItem('apiUrl', document.getElementById('api-url').value);
+            localStorage.setItem('apiKey', document.getElementById('api-key').value);
+            localStorage.setItem('apiModel', document.getElementById('api-models').value);
+            alert('保存成功！'); closeAll();
+        }
+
+        // --- 微信修改资料 ---
+        function changeAvatar() { document.getElementById('avatar-upload').click(); }
+        function handleAvatarUpload(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const dataUrl = event.target.result;
+                document.getElementById('my-avatar').style.backgroundImage = `url('${dataUrl}')`;
+                document.querySelectorAll('.my-chat-avatar').forEach(el => el.style.backgroundImage = `url('${dataUrl}')`);
+                localStorage.setItem('wxAvatar', dataUrl);
+            };
+            reader.readAsDataURL(file);
+        }
+        function changeName() {
+            const newName = prompt("请输入新的昵称：", document.getElementById('my-name').innerText);
+            if(newName) { document.getElementById('my-name').innerText = newName; localStorage.setItem('wxName', newName); }
+        }
+        function changeWxId() {
+            const newId = prompt("请输入新的微信号：", document.getElementById('my-id').innerText.replace('微信号：', '').trim());
+            if(newId) { document.getElementById('my-id').innerText = '微信号：' + newId; localStorage.setItem('wxId', newId); }
+        }
+
+        // --- AI 角色设定 ---
+        let currentChatAvatar = 'https://picsum.photos/seed/char/200/200';
+        let currentChatName = '';
+        let tempCharAvatar = 'https://picsum.photos/seed/char/200/200';
+        let tempCharBg = '';
+
+        function handleCharAvatarUpload(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                tempCharAvatar = event.target.result;
+                document.getElementById('char-avatar-preview').style.backgroundImage = `url('${tempCharAvatar}')`;
+                document.getElementById('char-avatar-preview').innerText = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleCharBgUpload(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                tempCharBg = event.target.result;
+                document.getElementById('char-bg-preview').style.backgroundImage = `url('${tempCharBg}')`;
+                document.getElementById('char-bg-preview').style.backgroundSize = 'cover';
+                document.getElementById('char-bg-preview').style.backgroundPosition = 'center';
+                document.getElementById('char-bg-preview').innerText = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveNewCharacter() {
+            const friendName = document.getElementById('char-name').value;
+            if(!friendName) { alert("姓名是必填项哦！"); return; }
+            let chatBg = tempCharBg;
+            if(!chatBg) chatBg = document.getElementById('char-chat-bg').value.trim();
+            if(!chatBg) chatBg = 'https://z.wiki/u/CVcXpJmuP';
+            const charData = {
+                name: friendName, gender: document.getElementById('char-gender').value, age: document.getElementById('char-age').value,
+                birthday: document.getElementById('char-birthday').value, identity: document.getElementById('char-identity').value,
+                assets: document.getElementById('char-assets').value, appearance: document.getElementById('char-appearance').value,
+                personality: document.getElementById('char-personality').value, bgPublic: document.getElementById('char-bg-public').value,
+                bgSecret: document.getElementById('char-bg-secret').value, survival: document.getElementById('char-survival').value,
+                relation: document.getElementById('char-relation').value, avatar: tempCharAvatar, chatBg: chatBg
+            };
+            localStorage.setItem('char_' + friendName, JSON.stringify(charData));
+            addCharToDOM(charData);
+            alert(`已成功添加 AI 角色：${friendName}`);
+            
+            document.querySelectorAll('#char-setup-app input[type="text"], #char-setup-app textarea').forEach(el => el.value = '');
+            tempCharAvatar = 'https://picsum.photos/seed/char/200/200';
+            tempCharBg = '';
+            document.getElementById('char-avatar-preview').style.backgroundImage = `url('${tempCharAvatar}')`;
+            document.getElementById('char-avatar-preview').innerText = '+';
+            document.getElementById('char-bg-preview').style.backgroundImage = 'none';
+            document.getElementById('char-bg-preview').innerText = '点击从相册选择背景图';
+
+            closeAll(); document.getElementById('wechat').style.display = 'flex'; 
+        }
+
+        function addCharToDOM(char) {
+            const contactList = document.getElementById('wx-contact-list');
+            const chatList = document.getElementById('tab-chat');
+            const memSelect = document.getElementById('memory-char-select');
+            const itinSelect = document.getElementById('itinerary-char-select');
+            if(!contactList.innerHTML.includes(`openChat('${char.name}'`)) {
+                contactList.insertAdjacentHTML('beforeend', `<div class="wx-list-item" onclick="openChat('${char.name}')"><div class="wx-avatar" style="background-image: url('${char.avatar}')"></div><div class="wx-info"><div class="wx-name">${char.name}</div></div></div>`);
+            }
+            if(!chatList.innerHTML.includes(`openChat('${char.name}'`)) {
+                chatList.insertAdjacentHTML('beforeend', `<div class="wx-list-item" onclick="openChat('${char.name}')"><div class="wx-avatar" style="background-image: url('${char.avatar}')"></div><div class="wx-info"><div class="wx-row-top"><span class="wx-name">${char.name}</span><span class="wx-time">刚刚</span></div><div class="wx-last-msg">点击继续聊天...</div></div></div>`);
+            }
+            if(memSelect.innerHTML.includes('请先在微信添加好友')) memSelect.innerHTML = '';
+            if(!memSelect.innerHTML.includes(`value="${char.name}"`)) memSelect.insertAdjacentHTML('beforeend', `<option value="${char.name}">${char.name}</option>`);
+            if(itinSelect.innerHTML.includes('请先在微信添加好友')) itinSelect.innerHTML = '';
+            if(!itinSelect.innerHTML.includes(`value="${char.name}"`)) itinSelect.insertAdjacentHTML('beforeend', `<option value="${char.name}">${char.name}</option>`);
+        }
+
+        // --- 行踪软件 ---
+        function showItinerary() {
+            const charName = document.getElementById('itinerary-char-select').value;
+            const display = document.getElementById('itinerary-display');
+            if(charName === '请先在微信添加好友') { display.innerHTML = '暂无行程数据，敬请期待后续互动功能...'; return; }
+            display.innerHTML = `正在追踪 <b>${charName}</b> 的私人行程...<br><br>【系统提示】：该功能模块正在开发中，未来将支持基于 API 的动态行程生成。`;
+        }
+
+        // --- 页面加载恢复 ---
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('api-url').value = localStorage.getItem('apiUrl') || 'https://api.openai.com/v1';
+            document.getElementById('api-key').value = localStorage.getItem('apiKey') || '';
+            document.getElementById('api-models').value = localStorage.getItem('apiModel') || '';
+            const savedAvatar = localStorage.getItem('wxAvatar');
+            if(savedAvatar) { document.getElementById('my-avatar').style.backgroundImage = `url('${savedAvatar}')`; }
+            const savedName = localStorage.getItem('wxName');
+            if(savedName) { document.getElementById('my-name').innerText = savedName; }
+            const savedId = localStorage.getItem('wxId');
+            if(savedId) document.getElementById('my-id').innerText = '微信号：' + savedId;
+            for(let i=0; i<localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if(key.startsWith('char_')) { try { addCharToDOM(JSON.parse(localStorage.getItem(key))); } catch(e) {} }
+            }
+            const savedWbs = safeParse('worldbooks', null);
+            if(savedWbs) {
+                try {
+                    const wbList = document.getElementById('wb-list'); wbList.innerHTML = ''; wbCount = 0;
+                    savedWbs.forEach(wb => {
+                        wbCount = Math.max(wbCount, parseInt(wb.id)); let entriesHtml = '';
+                        wb.entries.forEach(ent => { entriesHtml += `<input type="text" class="wb-input" style="margin-bottom:5px;" value="${ent}">`; });
+                        const html = `<div class="wb-card" id="wb-${wb.id}"><div class="wb-del-btn" onclick="deleteWorldbook(${wb.id})">✕</div><div class="wb-card-header"><input type="text" class="wb-input" style="width:70%;margin:0;" value="${wb.title}"><label class="switch"><input type="checkbox" ${wb.enabled ? 'checked' : ''}><span class="slider"></span></label></div><textarea class="wb-textarea">${wb.desc}</textarea><div id="wb-entries-${wb.id}">${entriesHtml}</div><button class="wb-add-btn" style="font-size:12px;padding:8px;margin-bottom:0;margin-top:5px;" onclick="addWbEntry(${wb.id})">+ 添加条目</button></div>`;
+                        wbList.insertAdjacentHTML('beforeend', html);
+                    });
+                } catch(e) {}
+            }
+        });
+
+        // --- 微信聊天逻辑 ---
+        function switchTab(tabName, el) { document.querySelectorAll('.wx-tab').forEach(t => t.classList.remove('active')); el.classList.add('active'); document.querySelectorAll('.wx-page').forEach(p => p.classList.remove('active')); const target = document.getElementById('tab-' + tabName); if(target) target.classList.add('active'); const titles = { 'chat': '微信', 'contact': '通讯录', 'discover': '发现', 'me': '我' }; document.querySelector('#wx-main-title span').innerText = titles[tabName] || '微信'; }
+        
+        function toggleExtPanel() {
+            const wrap = document.getElementById('chat-bottom-wrap'); const area = document.getElementById('chat-box'); const ext = document.getElementById('wx-ext-panel'); const emoji = document.getElementById('wx-emoji-panel');
+            if(wrap.classList.contains('panel-open') && ext.classList.contains('show')) { wrap.classList.remove('panel-open'); area.classList.remove('panel-open'); setTimeout(() => { ext.classList.remove('show'); }, 300); } 
+            else { wrap.classList.add('panel-open'); area.classList.add('panel-open'); emoji.classList.remove('show'); ext.classList.add('show'); area.scrollTop = area.scrollHeight; }
+        }
+        function toggleEmojiPanel() {
+            const wrap = document.getElementById('chat-bottom-wrap'); const area = document.getElementById('chat-box'); const ext = document.getElementById('wx-ext-panel'); const emoji = document.getElementById('wx-emoji-panel');
+            if(wrap.classList.contains('panel-open') && emoji.classList.contains('show')) { wrap.classList.remove('panel-open'); area.classList.remove('panel-open'); setTimeout(() => { emoji.classList.remove('show'); }, 300); } 
+            else { wrap.classList.add('panel-open'); area.classList.add('panel-open'); ext.classList.remove('show'); emoji.classList.add('show'); area.scrollTop = area.scrollHeight; }
+        }
+        document.getElementById('wx-input').addEventListener('focus', () => { document.getElementById('chat-bottom-wrap').classList.remove('panel-open'); document.getElementById('chat-box').classList.remove('panel-open'); });
+        function openRedPacket() { document.getElementById('wx-redpacket-view').style.display = 'flex'; }
+        function closeRedPacket() { document.getElementById('wx-redpacket-view').style.display = 'none'; }
+
+        async function sendMsg() { 
+            const i = document.getElementById('wx-input'); const userText = i.value; if(!userText) return; 
+            const b = document.getElementById('chat-box'); const myAvatar = localStorage.getItem('wxAvatar') || 'https://picsum.photos/seed/user/200/200';
+            b.innerHTML += `<div class="msg-row self"><div class="chat-avatar my-chat-avatar" style="background-image: url('${myAvatar}')"></div><div class="bubble">${userText}</div></div>`; 
+            i.value = ''; b.scrollTop = b.scrollHeight; saveChatHistory(); 
+            const typingId = 'typing-' + Date.now();
+            b.innerHTML += `<div class="msg-row other" id="${typingId}"><div class="chat-avatar current-chat-avatar" style="background-image: url('${currentChatAvatar}')"></div><div class="bubble">对方正在输入...</div></div>`;
+            b.scrollTop = b.scrollHeight;
+            const apiUrl = localStorage.getItem('apiUrl'); const apiKey = localStorage.getItem('apiKey'); const apiModel = localStorage.getItem('apiModel');
+            if(apiUrl && apiKey && apiModel && apiModel !== '请先拉取模型') {
+                try {
+                    let sysPrompt = "你正在扮演一个角色。"; const charDataStr = localStorage.getItem('char_' + currentChatName);
+                    if(charDataStr) {
+                        const c = JSON.parse(charDataStr);
+                        sysPrompt = `你现在的身份是：${c.name}。性别：${c.gender}。年龄：${c.age}。人设：${c.identity}。性格：${c.personality}。外貌：${c.appearance}。背景：${c.bgPublic}。机密背景：${c.bgSecret}。你和我的关系是：${c.relation}。请完全沉浸在这个角色中与我对话，不要暴露你是AI，回复要简短自然，符合微信聊天风格。`;
+                    }
+                    const savedWbs = localStorage.getItem('worldbooks');
+                    if(savedWbs) {
+                        const wbs = JSON.parse(savedWbs); let wbText = "";
+                        wbs.forEach(wb => { if(wb.enabled) wbText += `\n【世界观：${wb.title}】\n设定：${wb.desc}\n条目：${wb.entries.join('; ')}`; });
+                        if(wbText) sysPrompt += "\n\n当前世界观设定如下，请严格遵守：" + wbText;
+                    }
+                    const messages = [{ role: "system", content: sysPrompt }];
+                    const tempDiv = document.createElement('div'); tempDiv.innerHTML = localStorage.getItem('chatHistory_' + currentChatName) || '';
+                    const rows = Array.from(tempDiv.querySelectorAll('.msg-row')).slice(-10);
+                    rows.forEach(row => {
+                        const isSelf = row.classList.contains('self'); const text = row.querySelector('.bubble').innerText;
+                        if(text !== '对方正在输入...') messages.push({ role: isSelf ? "user" : "assistant", content: text });
+                    });
+                    messages.push({ role: "user", content: userText });
+                    const res = await fetch(apiUrl.replace(/\/$/, '') + '/chat/completions', {
+                        method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+                        body: JSON.stringify({ model: apiModel, messages: messages })
+                    });
+                    if(!res.ok) throw new Error('API 请求失败，可能是跨域(CORS)拦截或密钥错误');
+                    const data = await res.json(); const reply = data.choices[0].message.content;
+                    document.getElementById(typingId).remove();
+                    b.innerHTML += `<div class="msg-row other"><div class="chat-avatar current-chat-avatar" style="background-image: url('${currentChatAvatar}')"></div><div class="bubble">${reply}</div></div>`;
+                } catch(err) {
+                    document.getElementById(typingId).remove();
+                    b.innerHTML += `<div class="msg-row other"><div class="chat-avatar current-chat-avatar" style="background-image: url('${currentChatAvatar}')"></div><div class="bubble" style="color:red;">[系统提示：API调用失败。${err.message}]</div></div>`;
+                }
+            } else {
+                setTimeout(()=>{ 
+                    document.getElementById(typingId).remove();
+                    const npcReplyPool = ["好呀！", "真的吗？", "哈哈，太有趣了！", "我也这么觉得~", "晚安啦！"]; 
+                    let r = npcReplyPool[Math.floor(Math.random()*npcReplyPool.length)]; 
+                    b.innerHTML += `<div class="msg-row other"><div class="chat-avatar current-chat-avatar" style="background-image: url('${currentChatAvatar}')"></div><div class="bubble">${r}</div></div>`; 
+                    b.scrollTop = b.scrollHeight; saveChatHistory(); 
+                }, 1000); 
+            }
+            b.scrollTop = b.scrollHeight; saveChatHistory(); 
+        }
+        function saveChatHistory() { if(currentChatName) localStorage.setItem('chatHistory_' + currentChatName, document.getElementById('chat-box').innerHTML); }
+        
+        function openChat(name){ 
+            document.getElementById('wx-chat-view').style.display='flex'; document.getElementById('chat-top-name').innerHTML = `❮ ${name}`;
+            currentChatName = name; 
+            let avatar = 'https://picsum.photos/seed/char/200/200'; let bgUrl = 'https://z.wiki/u/CVcXpJmuP';
+            const charDataStr = localStorage.getItem('char_' + name);
+            if(charDataStr) { try { const c = JSON.parse(charDataStr); if(c.avatar) avatar = c.avatar; if(c.chatBg) bgUrl = c.chatBg; } catch(e) {} }
+            currentChatAvatar = avatar;
+            const history = localStorage.getItem('chatHistory_' + name);
+            if(history) { document.getElementById('chat-box').innerHTML = history; } 
+            else { document.getElementById('chat-box').innerHTML = `<div class="chat-system-msg">刚刚</div><div class="msg-row other"><div class="chat-avatar current-chat-avatar" style="background-image: url('${avatar}')"></div><div class="bubble">我已经通过了你的朋友验证请求，现在我们可以开始聊天了</div></div>`; }
+            document.querySelectorAll('.current-chat-avatar').forEach(el => el.style.backgroundImage = `url('${avatar}')`);
+            document.getElementById('chat-box').style.backgroundImage = `url('${bgUrl}')`;
+            const b=document.getElementById('chat-box'); b.scrollTop=b.scrollHeight;
+        }
+        function closeChat(){ document.getElementById('wx-chat-view').style.display='none'; currentChatName = ''; }
+        function openMoments() { document.getElementById('wx-moments-view').style.display = 'flex'; }
+        function closeMoments() { document.getElementById('wx-moments-view').style.display = 'none'; }
+
+        // 系统
+        const GRID = [{x:10,y:10}, {x:95,y:10}, {x:10,y:105}, {x:95,y:105}];
+        let icons=Array.from(document.querySelectorAll('.app-icon')), isEditMode=false, activeIcon=null, longPressTimer, startX, startY, initX, initY;
+        function render(){ icons.forEach(i=>{ if(i!==activeIcon){ const p=GRID[i.dataset.idx]; i.style.left=p.x+'px'; i.style.top=p.y+'px'; } }); }
+        render();
+        icons.forEach(icon => {
+            icon.addEventListener('touchstart', (e)=>{ longPressTimer = setTimeout(()=>startEdit(), 500); const t=e.touches[0]; startX=t.clientX; startY=t.clientY; initX=icon.offsetLeft; initY=icon.offsetTop; if(isEditMode){ activeIcon=icon; icon.classList.add('dragging'); icon.classList.remove('shaking'); } }, {passive:false});
+            icon.addEventListener('touchmove', (e)=>{ if(!isEditMode && !activeIcon){ clearTimeout(longPressTimer); return; } if(isEditMode) e.preventDefault(); if(activeIcon){ const t=e.touches[0]; activeIcon.style.left=(initX+t.clientX-startX)+'px'; activeIcon.style.top=(initY+t.clientY-startY)+'px'; checkSwap(activeIcon); } }, {passive:false});
+            icon.addEventListener('touchend', ()=>{ clearTimeout(longPressTimer); if(activeIcon){ activeIcon.classList.remove('dragging'); activeIcon.classList.add('shaking'); activeIcon=null; render(); } });
+        });
+        function startEdit(){ if(isEditMode)return; isEditMode=true; if(navigator.vibrate)navigator.vibrate(50); icons.forEach(i=>i.classList.add('shaking')); }
+        function exitEditMode(e){ if(isEditMode && !e.target.classList.contains('app-icon')){ isEditMode=false; icons.forEach(i=>i.classList.remove('shaking')); } }
+        function checkSwap(dragged){ const r1=dragged.getBoundingClientRect(); icons.forEach(target=>{ if(target!==dragged){ const r2=target.getBoundingClientRect(); if(Math.hypot((r1.left+r1.width/2)-(r2.left+r2.width/2), (r1.top+r1.height/2)-(r2.top+r2.height/2))<50){ const t=dragged.dataset.idx; dragged.dataset.idx=target.dataset.idx; target.dataset.idx=t; if(navigator.vibrate)navigator.vibrate(10); render(); } } }); }
+        function handleClick(id){ if(!isEditMode) openApp(id); }
+        function openApp(id){ document.getElementById(id).style.display='flex'; }
+        function closeAll(){ document.querySelectorAll('.app-window').forEach(d=>d.style.display='none'); }
+
+        // ===== 新增：音乐软件 (歌词滚动播放器) JS 一字不差 =====
+        (() => {
+          const preset = {
+            bgList: [ "https://l.urusai.cc/Kceyv.jpeg", "https://l.urusai.cc/mJmMG.jpeg" ],
+            tracks: [{ title: "若梦", audioUrl: "https://img.heliar.top/file/1774217509827_%E8%8B%A5%E6%A2%A6.mp3.mp3", lrcText: "" }],
+            defaultBgIndex: 0
+          };
+          const bgLayer = document.getElementById('bgLayer');
+          const titleEl = document.getElementById('title');
+          const lyricsListEl = document.getElementById('lyricsList');
+          const foxDeco = document.getElementById('foxDeco'); 
+          const playBtn = document.getElementById('playBtn');
+          const playIcon = document.getElementById('playIcon');
+          const prevBtn = document.getElementById('prevBtn');
+          const nextBtn = document.getElementById('nextBtn');
+          const modeBtn = document.getElementById('modeBtn');
+          const modeIcon = document.getElementById('modeIcon');
+          const curTimeEl = document.getElementById('curTime');
+          const durTimeEl = document.getElementById('durTime');
+          const progressEl = document.getElementById('progress');
+          const progressFillEl = document.getElementById('progressFill');
+          const progressDotEl = document.getElementById('progressDot');
+          const controlBar = document.getElementById('controlBar');
+          const infoPanel = document.getElementById('infoPanel');
+          const settingsMask = document.getElementById('settingsMask');
+          const closeSettings = document.getElementById('closeSettings');
+          const decoInput = document.getElementById('decoInput');
+          const applyDecoBtn = document.getElementById('applyDecoBtn');
+          const deco1Btn = document.getElementById('deco1Btn');
+          const deco2Btn = document.getElementById('deco2Btn');
+          const decoSizeSlider = document.getElementById('decoSizeSlider');
+          const decoUrl1 = "https://l.urusai.cc/UyqzY.png";
+          const decoUrl2 = "https://img.heliar.top/file/1774219765096_IMG_3115.png";
+          const bgInput = document.getElementById('bgInput');
+          const pickBgBtn = document.getElementById('pickBgBtn');
+          const usePresetBg = document.getElementById('usePresetBg');
+          const bgFileInput = document.getElementById('bgFileInput');
+          const batchInput = document.getElementById('batchInput');
+          const batchReplaceBtn = document.getElementById('batchReplaceBtn');
+          const batchAppendBtn = document.getElementById('batchAppendBtn');
+          const openPlaylistBtn = document.getElementById('openPlaylistBtn');
+          const titleInput = document.getElementById('titleInput');
+          const audioInput = document.getElementById('audioInput');
+          const lrcInput = document.getElementById('lrcInput');
+          const applyBtn = document.getElementById('applyBtn');
+          const plistMask = document.getElementById('plistMask');
+          const closePlist = document.getElementById('closePlist');
+          const plistEl = document.getElementById('plist');
+          const toastEl = document.getElementById('toast');
+
+          const audio = new Audio();
+          let playlist = structuredClone(preset.tracks);
+          let currentIndex = 0;
+          let playMode = 0; 
+          const LINE_H = 30;
+          let parsedLyrics = [];
+          let currentLrcIndex = -1;
+
+          const SVG_PLAY  = '<path d="M8 5v14l11-7z"/>';
+          const SVG_PAUSE = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+          const SVG_LOOP  = '<path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/>';
+          const SVG_SINGLE= '<path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2v-4h-2v4h2z"/>';
+          const SVG_RANDOM= '<path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>';
+
+          let toastTimer = null;
+          function toast(msg, ms=1400){
+            toastEl.textContent = msg; toastEl.classList.add('show');
+            clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.classList.remove('show'), ms);
+          }
+
+          decoInput.value = decoUrl1; 
+          applyDecoBtn.addEventListener('click', () => {
+            const url = decoInput.value.trim();
+            if(url) { foxDeco.src = url; toast("已应用自定义装饰"); } else { toast("请输入装饰图链接"); }
+          });
+          deco1Btn.addEventListener('click', () => { foxDeco.src = decoUrl1; decoInput.value = decoUrl1; toast("已切换原版狐狸"); });
+          deco2Btn.addEventListener('click', () => { foxDeco.src = decoUrl2; decoInput.value = decoUrl2; toast("已切换新版狐狸"); });
+          decoSizeSlider.addEventListener('input', (e) => { foxDeco.style.width = e.target.value + 'px'; });
+
+          let bgIndex = preset.defaultBgIndex;
+          function setBg(url){ bgLayer.style.backgroundImage = `url("${url}")`; }
+          setBg(preset.bgList[bgIndex]);
+
+          let lastTap = 0;
+          infoPanel.addEventListener('click', () => {
+            const now = Date.now();
+            if (now - lastTap < 280) { bgIndex = (bgIndex + 1) % preset.bgList.length; setBg(preset.bgList[bgIndex]); toast(`背景 ${bgIndex+1}/${preset.bgList.length}`); }
+            lastTap = now;
+          });
+
+          function normalizeLrcText(raw){ if (!raw) return ""; return raw.replace(/\[/g, '\n[').replace(/^\s*\n/, '').trim(); }
+          function parseLRC(raw){
+            const lrc = normalizeLrcText(raw); const lines = lrc.split('\n'); const out = []; const tagRe = /\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+            for (const line of lines){
+              tagRe.lastIndex = 0; const tags = [...line.matchAll(tagRe)]; if (!tags.length) continue;
+              const text = line.replace(tagRe, '').trim(); if (!text) continue;
+              for (const t of tags){
+                const mm = parseInt(t[1], 10); const ss = parseInt(t[2], 10); const frac = (t[3] ?? "0"); const ms = parseInt(frac.padEnd(3,'0').slice(0,3), 10);
+                out.push({ time: mm*60 + ss + ms/1000, text });
+              }
+            }
+            out.sort((a,b)=>a.time-b.time); return out;
+          }
+
+          function renderLyrics(list){
+            lyricsListEl.innerHTML = '';
+            if (!list.length){ lyricsListEl.innerHTML = '<li>暂无歌词</li>'; return; }
+            list.forEach((it,i)=>{ const li = document.createElement('li'); li.id = `line-${i}`; li.textContent = it.text; lyricsListEl.appendChild(li); });
+            currentLrcIndex = -1; lyricsListEl.style.transform = `translateY(0px)`;
+          }
+
+          function syncLyrics(){
+            if (!parsedLyrics.length) return; const t = audio.currentTime; let idx = 0;
+            for (let i=0;i<parsedLyrics.length;i++){ if (parsedLyrics[i].time <= t) idx=i; else break; }
+            if (idx === currentLrcIndex) return;
+            if (currentLrcIndex >= 0){ const old = document.getElementById(`line-${currentLrcIndex}`); if (old) old.classList.remove('active'); }
+            const cur = document.getElementById(`line-${idx}`); if (cur) cur.classList.add('active');
+            const translateY = -(idx * LINE_H) - (LINE_H/2); lyricsListEl.style.transform = `translateY(${translateY}px)`; currentLrcIndex = idx;
+          }
+
+          function fmt(sec){
+            if (!isFinite(sec)) return "00:00"; sec = Math.max(0, sec);
+            const m = String(Math.floor(sec/60)).padStart(2,'0'); const s = String(Math.floor(sec%60)).padStart(2,'0'); return `${m}:${s}`;
+          }
+
+          function setProgress(p){
+            const pct = Math.max(0, Math.min(1, p)); const x = pct * 100;
+            progressFillEl.style.width = `${x}%`; progressDotEl.style.left = `${x}%`;
+          }
+
+          function seekByClientX(clientX){
+            const rect = progressEl.getBoundingClientRect(); const x = Math.max(0, Math.min(rect.width, clientX - rect.left)); const p = rect.width ? (x / rect.width) : 0;
+            if (isFinite(audio.duration) && audio.duration > 0){ audio.currentTime = p * audio.duration; }
+            setProgress(p);
+          }
+
+          let dragging = false;
+          progressEl.addEventListener('click', (e)=>seekByClientX(e.clientX));
+          progressEl.addEventListener('touchstart', (e)=>{ dragging=true; seekByClientX(e.touches[0].clientX); }, {passive:true});
+          progressEl.addEventListener('touchmove', (e)=>{ if(!dragging) return; seekByClientX(e.touches[0].clientX); }, {passive:true});
+          progressEl.addEventListener('touchend', ()=>{ dragging=false; });
+          progressEl.addEventListener('mousedown', (e)=>{ dragging=true; seekByClientX(e.clientX); });
+          window.addEventListener('mousemove', (e)=>{ if(!dragging) return; seekByClientX(e.clientX); });
+          window.addEventListener('mouseup', ()=>{ dragging=false; });
+
+          function setPlayIcon(isPlaying){ playIcon.innerHTML = isPlaying ? SVG_PAUSE : SVG_PLAY; }
+
+          function loadTrack(i, autoplay=false){
+            if (!playlist.length) playlist = [{title:"未命名", audioUrl:"", lrcText:""}];
+            currentIndex = (i + playlist.length) % playlist.length; const tr = playlist[currentIndex];
+            titleEl.textContent = tr.title || "未命名"; audio.src = tr.audioUrl || "";
+            parsedLyrics = parseLRC(tr.lrcText || ""); renderLyrics(parsedLyrics);
+            curTimeEl.textContent = "00:00"; durTimeEl.textContent = "00:00"; setProgress(0); setPlayIcon(false);
+            if (autoplay) playCurrent();
+          }
+
+          function playCurrent(){
+            if (!audio.src){ toast("没有音频链接"); return; }
+            audio.play().then(()=>setPlayIcon(true)).catch(()=>toast("浏览器限制：请再点一次播放"));
+          }
+
+          function togglePlay(){ if (audio.paused) playCurrent(); else { audio.pause(); setPlayIcon(false); } }
+
+          function nextTrack(){
+            if (playlist.length <= 1){ audio.currentTime = 0; playCurrent(); return; }
+            if (playMode === 2){ loadTrack(Math.floor(Math.random()*playlist.length), true); } else { loadTrack(currentIndex + 1, true); }
+          }
+
+          function prevTrack(){
+            if (playlist.length <= 1){ audio.currentTime = 0; playCurrent(); return; }
+            if (playMode === 2){ loadTrack(Math.floor(Math.random()*playlist.length), true); } else { loadTrack(currentIndex - 1, true); }
+          }
+
+          function updateModeUI(){
+            if (playMode === 0){ modeIcon.innerHTML = SVG_LOOP; toast("列表循环"); }
+            if (playMode === 1){ modeIcon.innerHTML = SVG_SINGLE; toast("单曲循环"); }
+            if (playMode === 2){ modeIcon.innerHTML = SVG_RANDOM; toast("随机播放"); }
+          }
+
+          modeBtn.addEventListener('click', ()=>{ playMode=(playMode+1)%3; updateModeUI(); });
+          playBtn.addEventListener('click', togglePlay);
+          nextBtn.addEventListener('click', nextTrack);
+          prevBtn.addEventListener('click', prevTrack);
+
+          audio.addEventListener('loadedmetadata', ()=>{ durTimeEl.textContent = fmt(audio.duration); });
+          audio.addEventListener('timeupdate', ()=>{
+            syncLyrics(); curTimeEl.textContent = fmt(audio.currentTime);
+            if (isFinite(audio.duration) && audio.duration > 0) setProgress(audio.currentTime / audio.duration); else setProgress(0);
+          });
+          audio.addEventListener('ended', ()=>{ if (playMode === 1){ audio.currentTime = 0; playCurrent(); } else nextTrack(); });
+
+          let pressTimer = null; const PRESS_MS = 900;
+          function openSettings(){
+            const tr = playlist[currentIndex] || {}; bgInput.value = preset.bgList[bgIndex] || ""; titleInput.value = tr.title || "";
+            audioInput.value = tr.audioUrl || ""; lrcInput.value = (tr.lrcText || "").trim(); settingsMask.classList.add('show');
+          }
+          function closeSettingsFn(){ settingsMask.classList.remove('show'); }
+          function onPressStart(){ clearTimeout(pressTimer); pressTimer = setTimeout(() => { openSettings(); if (navigator.vibrate) navigator.vibrate(30); }, PRESS_MS); }
+          function onPressEnd(){ clearTimeout(pressTimer); }
+
+          controlBar.addEventListener('touchstart', onPressStart, {passive:true});
+          controlBar.addEventListener('touchend', onPressEnd);
+          controlBar.addEventListener('touchcancel', onPressEnd);
+          controlBar.addEventListener('mousedown', onPressStart);
+          controlBar.addEventListener('mouseup', onPressEnd);
+          controlBar.addEventListener('mouseleave', onPressEnd);
+
+          closeSettings.addEventListener('click', closeSettingsFn);
+          settingsMask.addEventListener('click', (e)=>{ if (e.target === settingsMask) closeSettingsFn(); });
+
+          usePresetBg.addEventListener('click', ()=>{ bgIndex = 0; setBg(preset.bgList[bgIndex]); toast("已切回预设背景1"); });
+          pickBgBtn.addEventListener('click', ()=>bgFileInput.click());
+          bgFileInput.addEventListener('change', (e)=>{
+            const file = e.target.files && e.target.files[0]; if(!file) return;
+            const url = URL.createObjectURL(file); setBg(url); toast("已从相册设置背景");
+          });
+
+          function guessTitleFromUrl(url){
+            try{ const clean = url.split('?')[0]; const name = decodeURIComponent(clean.substring(clean.lastIndexOf('/')+1)); return name.replace(/\.(mp3|m4a|aac|wav|flac)$/i,'') || "未命名"; }
+            catch{ return "未命名"; }
+          }
+
+          function parseBatch(text){
+            const lines = text.split('\n').map(s=>s.trim()).filter(Boolean); const tracks = [];
+            for (const line of lines){
+              if (line.includes('|')){
+                const parts = line.split('|').map(s=>s.trim()); const t = parts[0] || ""; const u = parts[1] || ""; const lrc = parts.slice(2).join('|'); 
+                if (u) tracks.push({ title: t || guessTitleFromUrl(u), audioUrl: u, lrcText: lrc || "" });
+              } else { tracks.push({ title: guessTitleFromUrl(line), audioUrl: line, lrcText: "" }); }
+            }
+            return tracks;
+          }
+
+          batchReplaceBtn.addEventListener('click', ()=>{
+            const txt = batchInput.value.trim(); if (!txt) return toast("批量内容为空");
+            const tracks = parseBatch(txt); if (!tracks.length) return toast("没有解析到链接");
+            playlist = tracks; currentIndex = 0; loadTrack(0); toast(`已导入 ${tracks.length} 首（替换歌单）`);
+          });
+
+          batchAppendBtn.addEventListener('click', ()=>{
+            const txt = batchInput.value.trim(); if (!txt) return toast("批量内容为空");
+            const tracks = parseBatch(txt); if (!tracks.length) return toast("没有解析到链接");
+            playlist.push(...tracks); toast(`已追加 ${tracks.length} 首（共 ${playlist.length} 首）`);
+          });
+
+          applyBtn.addEventListener('click', ()=>{
+            const t = titleInput.value.trim() || "未命名"; const a = audioInput.value.trim(); const l = lrcInput.value;
+            playlist[currentIndex] = { title:t, audioUrl:a, lrcText:l }; loadTrack(currentIndex); closeSettingsFn(); toast("已应用到当前歌曲");
+          });
+
+          function openPlist(){ renderPlist(); plistMask.classList.add('show'); }
+          function closePlistFn(){ plistMask.classList.remove('show'); }
+
+          function renderPlist(){
+            plistEl.innerHTML = '';
+            if (!playlist.length){ plistEl.innerHTML = `<div class="tip">歌单为空</div>`; return; }
+            playlist.forEach((tr, idx) => {
+              const item = document.createElement('div'); item.className = 'pitem' + (idx === currentIndex ? ' active' : '');
+              const hasLrc = !!(tr.lrcText && tr.lrcText.trim());
+              item.innerHTML = `<div class="pmeta"><div class="pname">${escapeHtml(tr.title || '未命名')}</div><div class="psub"><span class="pill">${idx+1}/${playlist.length}</span><span class="pill ${hasLrc ? '' : 'danger'}">${hasLrc ? '有歌词' : '无歌词'}</span></div></div><div class="pill">点击播放</div>`;
+              item.addEventListener('click', () => { closePlistFn(); loadTrack(idx, true); });
+              let delTimer = null; const DEL_MS = 700;
+              const start = () => {
+                clearTimeout(delTimer);
+                delTimer = setTimeout(() => {
+                  if (playlist.length === 1){ toast("最后一首不能删"); return; }
+                  const removedIsCurrent = (idx === currentIndex); playlist.splice(idx, 1);
+                  if (removedIsCurrent){ currentIndex = Math.min(currentIndex, playlist.length - 1); loadTrack(currentIndex); } else if (idx < currentIndex){ currentIndex -= 1; }
+                  renderPlist(); toast("已删除"); if (navigator.vibrate) navigator.vibrate(20);
+                }, DEL_MS);
+              };
+              const end = () => clearTimeout(delTimer);
+              item.addEventListener('touchstart', start, {passive:true}); item.addEventListener('touchend', end); item.addEventListener('touchcancel', end); item.addEventListener('mousedown', start); item.addEventListener('mouseup', end); item.addEventListener('mouseleave', end);
+              plistEl.appendChild(item);
+            });
+          }
+
+          function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+
+          openPlaylistBtn.addEventListener('click', openPlist);
+          closePlist.addEventListener('click', closePlistFn);
+          plistMask.addEventListener('click', (e)=>{ if (e.target === plistMask) closePlistFn(); });
+
+          loadTrack(0); updateModeUI();
+        })();
+    </script>
+</body>
+</html>
